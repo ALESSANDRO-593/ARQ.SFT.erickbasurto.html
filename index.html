@@ -1,0 +1,1796 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual de Arquitectura de Software · IST Yavirac</title>
+<style>
+:root{
+  --navy:#071426; --navy-2:#0b1f38; --primary:#5b5cf0; --primary-2:#7c3aed;
+  --cyan:#06b6d4; --mint:#10b981; --amber:#f59e0b; --rose:#f43f5e;
+  --ink:#172033; --muted:#64748b; --soft:#f1f5f9; --line:#dfe7f1;
+  --surface:#ffffff; --surface-2:#f8fafc; --page:#eef3f9;
+  --sidebar:310px; --radius:20px; --radius-sm:13px;
+  --shadow:0 18px 55px rgba(15,23,42,.10); --shadow-sm:0 8px 26px rgba(15,23,42,.07);
+  --mono:'Cascadia Code','SFMono-Regular',Consolas,'Liberation Mono',monospace;
+  --sans:Inter,'Segoe UI',system-ui,-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scrollbar-color:#94a3b8 transparent}
+body{font-family:var(--sans);color:var(--ink);background:
+  radial-gradient(circle at 82% 0%,rgba(91,92,240,.10),transparent 26rem),
+  radial-gradient(circle at 5% 35%,rgba(6,182,212,.08),transparent 24rem),var(--page);
+  line-height:1.72;font-size:16px;min-height:100vh}
+::selection{background:rgba(91,92,240,.22);color:#111827}
+a,button{tap-highlight-color:transparent}
+
+/* SIDEBAR */
+#sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);height:100vh;color:#d8e5f5;
+  background:linear-gradient(180deg,rgba(7,20,38,.98),rgba(11,31,56,.98));overflow-y:auto;
+  padding-bottom:38px;z-index:100;transition:transform .35s cubic-bezier(.2,.8,.2,1);border-right:1px solid rgba(255,255,255,.08);
+  box-shadow:18px 0 55px rgba(2,8,23,.16)}
+#sidebar:before{content:"";position:absolute;inset:0;pointer-events:none;background:
+  radial-gradient(circle at 40px 40px,rgba(91,92,240,.25),transparent 180px),
+  radial-gradient(circle at 100% 60%,rgba(6,182,212,.13),transparent 240px)}
+#sidebar>*{position:relative}
+#sidebar::-webkit-scrollbar{width:7px}#sidebar::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:10px}
+.sb-brand{padding:28px 22px 22px;border-bottom:1px solid rgba(255,255,255,.09)}
+.sb-brand .logo{display:flex;align-items:center;gap:13px;font-weight:850;letter-spacing:.4px;font-size:20px;color:#fff}
+.sb-brand .logo img{width:52px;height:52px;object-fit:contain;background:#fff;border-radius:15px;padding:5px;box-shadow:0 12px 28px rgba(0,0,0,.22)}
+.sb-brand .logo span{width:auto;height:auto;background:none;color:#fff;font-size:19px;font-weight:900;letter-spacing:1px}
+.sb-brand p{font-size:12.2px;color:#9fb3cd;margin-top:13px;line-height:1.55}
+.sb-nav{padding:16px 13px}
+.sb-nav .sec-lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:1.8px;color:#7188a7;padding:17px 13px 8px;font-weight:800}
+.sb-nav a{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:13px;color:#c5d3e6;text-decoration:none;font-size:14px;font-weight:580;transition:.2s;margin-bottom:4px;border:1px solid transparent}
+.sb-nav a .n{min-width:29px;height:29px;border-radius:9px;background:rgba(255,255,255,.07);display:grid;place-items:center;font-size:12px;font-weight:850;color:#afc2dc;transition:.2s}
+.sb-nav a:hover{background:rgba(255,255,255,.07);color:#fff;transform:translateX(3px);border-color:rgba(255,255,255,.06)}
+.sb-nav a.active{color:#fff;background:linear-gradient(135deg,rgba(91,92,240,.95),rgba(124,58,237,.92));box-shadow:0 10px 28px rgba(91,92,240,.28);border-color:rgba(255,255,255,.14)}
+.sb-nav a.active .n{background:#fff;color:var(--primary);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+.sb-foot{padding:18px 23px;font-size:11.5px;color:#7f94b0;border-top:1px solid rgba(255,255,255,.08);margin-top:8px;line-height:1.65}
+#sb-overlay{display:none;position:fixed;inset:0;background:rgba(2,8,23,.56);backdrop-filter:blur(3px);z-index:90}
+
+/* MAIN & TOPBAR */
+main{margin-left:var(--sidebar);min-height:100vh}
+.topbar{position:sticky;top:0;z-index:50;background:rgba(238,243,249,.78);backdrop-filter:blur(18px) saturate(160%);border-bottom:1px solid rgba(148,163,184,.22);padding:13px 34px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.topbar h4{font-size:14px;color:#475569;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .prog{display:flex;align-items:center;gap:10px;font-size:12px;color:#64748b;font-weight:700;text-transform:uppercase;letter-spacing:.7px}
+.topbar .bar{width:150px;height:8px;border-radius:99px;background:rgba(148,163,184,.22);overflow:hidden;box-shadow:inset 0 1px 2px rgba(15,23,42,.08)}
+.topbar .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--primary),var(--primary-2));transition:width .35s ease;border-radius:inherit}
+#burger,#themeToggle{border:0;width:42px;height:42px;border-radius:13px;cursor:pointer;font-family:inherit;transition:.2s}
+#burger{display:none;background:var(--navy-2);color:#fff;font-size:20px;box-shadow:var(--shadow-sm)}
+#themeToggle{display:grid;place-items:center;background:rgba(255,255,255,.76);border:1px solid rgba(148,163,184,.28);color:#475569;font-size:18px;box-shadow:0 5px 16px rgba(15,23,42,.05)}
+#themeToggle:hover{transform:translateY(-2px);border-color:rgba(91,92,240,.4);color:var(--primary)}
+.top-actions{display:flex;align-items:center;gap:10px}
+.wrap{max-width:1120px;margin:0 auto;padding:42px 44px 100px}
+
+/* HERO */
+.hero{position:relative;border-radius:30px;overflow:hidden;color:#fff;background:linear-gradient(130deg,#071426 0%,#10294b 42%,#4338ca 105%);box-shadow:0 28px 80px rgba(15,23,42,.20);padding:72px 58px;margin-bottom:42px;border:1px solid rgba(255,255,255,.1)}
+.hero:before{content:"";position:absolute;inset:0;background:
+  radial-gradient(circle at 88% 16%,rgba(244,114,182,.28),transparent 31%),
+  radial-gradient(circle at 13% 95%,rgba(6,182,212,.30),transparent 36%),
+  linear-gradient(115deg,transparent 53%,rgba(255,255,255,.05) 53% 54%,transparent 54%)}
+.hero:after{content:"</>";position:absolute;right:46px;top:34px;font-family:var(--mono);font-size:96px;font-weight:900;color:rgba(255,255,255,.06);transform:rotate(-8deg)}
+.hero>*{position:relative;z-index:1}
+.hero .eyebrow{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.2);padding:7px 14px;border-radius:99px;font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;margin-bottom:24px;font-weight:800;backdrop-filter:blur(10px)}
+.hero .eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:#67e8f9;box-shadow:0 0 0 5px rgba(103,232,249,.12)}
+.hero h1{font-size:clamp(40px,6vw,64px);line-height:1.02;font-weight:900;letter-spacing:-2.3px;max-width:780px}
+.hero .sub{font-size:18px;color:#d8e7fb;margin-top:22px;max-width:760px;line-height:1.7}
+.hero .meta{display:grid;grid-template-columns:repeat(5,minmax(125px,1fr));gap:12px;margin-top:38px}
+.hero .meta div{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:15px;padding:13px 15px;backdrop-filter:blur(10px)}
+.hero .meta div small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:#a9c6ea;font-weight:800}
+.hero .meta div b{font-size:14px;font-weight:780}
+
+/* INDEX */
+.idx-title{font-size:12px;text-transform:uppercase;letter-spacing:2.1px;color:#64748b;margin:7px 0 18px;font-weight:850}
+.idx{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+.idx a{display:block;text-decoration:none;color:inherit;background:rgba(255,255,255,.86);border:1px solid rgba(203,213,225,.78);border-radius:20px;padding:21px 20px 19px;transition:.25s;position:relative;overflow:hidden;box-shadow:0 8px 25px rgba(15,23,42,.04);backdrop-filter:blur(12px)}
+.idx a:before{content:"";position:absolute;left:0;top:0;width:100%;height:4px;background:linear-gradient(90deg,var(--cyan),var(--primary),var(--primary-2))}
+.idx a:after{content:"→";position:absolute;right:18px;top:16px;color:#94a3b8;font-size:20px;transition:.2s}
+.idx a:hover{transform:translateY(-6px);box-shadow:0 18px 45px rgba(15,23,42,.11);border-color:rgba(91,92,240,.35)}
+.idx a:hover:after{color:var(--primary);transform:translateX(3px)}
+.idx a .wk{font-size:11px;font-weight:850;color:var(--primary);letter-spacing:1px}
+.idx a h5{font-size:16px;margin:8px 28px 5px 0;line-height:1.35;color:#172033}
+.idx a p{font-size:13px;color:#64748b;line-height:1.55}
+
+/* SECTIONS */
+.week{scroll-margin-top:84px;margin-bottom:72px;display:none;animation:fade .42s cubic-bezier(.2,.8,.2,1)}
+.week.show{display:block}@keyframes fade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.wk-head{border-radius:26px;padding:38px 40px;color:#fff;background:linear-gradient(125deg,#0b1f38,#223a74 55%,#5b5cf0);position:relative;overflow:hidden;box-shadow:0 22px 60px rgba(15,23,42,.15);border:1px solid rgba(255,255,255,.12)}
+.wk-head:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 92% 15%,rgba(6,182,212,.35),transparent 28%),linear-gradient(100deg,transparent 60%,rgba(255,255,255,.05))}
+.wk-head:after{content:attr(data-n);position:absolute;right:18px;bottom:-45px;font-size:190px;font-weight:950;color:rgba(255,255,255,.07);line-height:1;letter-spacing:-12px}
+.wk-head>*{position:relative;z-index:1}.wk-head .tag{font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:#bae6fd;font-weight:850}.wk-head h2{font-size:34px;margin:8px 0 8px;font-weight:900;max-width:82%;letter-spacing:-.8px;line-height:1.15}.wk-head .lead{font-size:15.5px;color:#d9e7fb;max-width:72%}
+.block{background:rgba(255,255,255,.89);border:1px solid rgba(203,213,225,.72);border-radius:24px;padding:31px 34px;margin-top:22px;box-shadow:var(--shadow-sm);backdrop-filter:blur(12px)}
+.block > h3{font-size:20px;color:#172554;display:flex;align-items:center;gap:11px;margin-bottom:8px;padding-bottom:15px;border-bottom:1px solid #e5eaf1;font-weight:850;letter-spacing:-.2px}
+.block > h3 .ic{width:36px;height:36px;border-radius:11px;background:linear-gradient(135deg,#eef2ff,#dbeafe);color:var(--primary);display:grid;place-items:center;font-size:17px;flex:none;border:1px solid #dbe3fb}
+.block h4{font-size:17px;color:#1e293b;margin:25px 0 9px;font-weight:820;letter-spacing:-.15px}.block p{margin:10px 0}.block ul,.block ol{margin:9px 0 9px 5px;padding-left:23px}.block li{margin:7px 0;padding-left:2px}.block li::marker{color:var(--primary);font-weight:900}.block strong{color:#172554}.muted{color:#64748b;font-size:14px}
+
+/* CALLOUTS & TASKS */
+.note{border-radius:15px;padding:16px 19px;margin:18px 0;font-size:14.3px;border:1px solid;position:relative;overflow:hidden}
+.note:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}.note.info{background:#eff6ff;border-color:#bfdbfe}.note.info:before{background:#3b82f6}.note.tip{background:#ecfdf5;border-color:#a7f3d0}.note.tip:before{background:#10b981}.note.warn{background:#fffbeb;border-color:#fde68a}.note.warn:before{background:#f59e0b}.note b{display:block;margin-bottom:3px;color:#172554}
+.task{border:1px solid #dde6f0;border-radius:18px;padding:22px 23px;margin:18px 0;background:linear-gradient(145deg,#fff,#fbfdff);box-shadow:0 8px 28px rgba(15,23,42,.045);position:relative;overflow:hidden}
+.task:before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(var(--cyan),var(--primary))}
+.task .lbl{display:inline-flex;align-items:center;font-size:10.5px;font-weight:850;letter-spacing:1.1px;text-transform:uppercase;color:#fff;background:linear-gradient(135deg,var(--cyan),#0891b2);padding:5px 11px;border-radius:99px;margin-bottom:10px;box-shadow:0 5px 14px rgba(6,182,212,.2)}
+.task .lbl.cons{background:linear-gradient(135deg,var(--primary),var(--primary-2));box-shadow:0 5px 14px rgba(91,92,240,.2)}
+.task h4{margin:3px 0 9px;color:#172554;font-size:17px}.task .sol{margin-top:8px}
+
+/* CODE, TABLES, PILLS, DIAGRAMS */
+pre{background:linear-gradient(145deg,#071426,#0c203b);color:#e5edf7;border-radius:16px;padding:19px 21px;overflow-x:auto;font-family:var(--mono);font-size:13px;line-height:1.62;margin:14px 0;border:1px solid #1d3555;box-shadow:0 14px 34px rgba(2,8,23,.16);tab-size:2}
+pre::-webkit-scrollbar{height:8px}pre::-webkit-scrollbar-thumb{background:#334a68;border-radius:9px}pre .c{color:#8aa4c4}pre .k{color:#7dd3fc}pre .s{color:#86efac}pre .f{color:#fde68a}
+code:not(pre code){background:#eef2ff;color:#3730a3;padding:2px 7px;border-radius:7px;font-family:var(--mono);font-size:13px;border:1px solid #dfe3ff}
+.tbl{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;font-size:13.8px;overflow:hidden;border-radius:15px;border:1px solid #dce5ef;background:#fff;box-shadow:0 7px 22px rgba(15,23,42,.04)}
+.tbl th{background:linear-gradient(120deg,#0b1f38,#203b68);color:#fff;text-align:left;padding:13px 15px;font-size:12.8px;letter-spacing:.35px;border-right:1px solid rgba(255,255,255,.08)}.tbl th:last-child{border-right:0}.tbl td{padding:12px 15px;border-top:1px solid #e6edf4;vertical-align:top}.tbl tr:nth-child(even) td{background:#f8fafc}.tbl tr:hover td{background:#f1f5ff}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:13px 0}.pill{background:#eef2ff;color:#3730a3;border:1px solid #d9ddff;padding:6px 12px;border-radius:99px;font-size:12.8px;font-weight:750}
+.diagram{margin:20px 0}.diagram svg{width:100%;height:auto;display:block;border:1px solid #dce5ef;border-radius:17px;background:#fff;box-shadow:0 10px 30px rgba(15,23,42,.06)}.diagram figcaption{text-align:center;font-size:12px;color:#64748b;margin-top:10px;font-style:italic}
+.soon-box{text-align:center;padding:54px 30px;border:2px dashed #cbd5e1;border-radius:20px;background:#fff;color:#64748b}.soon-box .big{font-size:48px}.soon-box h3{color:#172554;border:0;justify-content:center;margin:10px 0}
+
+/* PAGER, FOOTER, UP */
+#pager{display:flex;justify-content:space-between;gap:14px;margin:36px 0 10px}#pager button{flex:1;max-width:340px;display:flex;align-items:center;gap:13px;background:rgba(255,255,255,.9);border:1px solid #dce5ef;border-radius:17px;padding:15px 18px;cursor:pointer;text-align:left;transition:.22s;font-family:inherit;color:#172033;box-shadow:0 7px 24px rgba(15,23,42,.045)}#pager button:hover:not(:disabled){border-color:rgba(91,92,240,.45);box-shadow:0 15px 36px rgba(15,23,42,.09);transform:translateY(-3px)}#pager button:disabled{opacity:.35;cursor:default}#pager button.next{justify-content:flex-end;text-align:right}#pager button .ar{font-size:24px;color:var(--primary);font-weight:800}#pager button small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1.1px;color:#64748b;font-weight:800}#pager button b{font-size:14px;font-weight:800}
+.footer{margin-left:var(--sidebar);background:linear-gradient(130deg,#071426,#10294b);color:#9fb3cd;padding:32px 40px;font-size:12.5px;text-align:center;line-height:1.7}.up{position:fixed;right:26px;bottom:26px;width:49px;height:49px;border-radius:15px;background:linear-gradient(135deg,var(--primary),var(--primary-2));color:#fff;border:0;font-size:22px;cursor:pointer;box-shadow:0 12px 30px rgba(91,92,240,.38);opacity:0;pointer-events:none;transition:.25s;z-index:60}.up.show{opacity:1;pointer-events:auto}.up:hover{transform:translateY(-4px)}
+
+/* DARK MODE */
+body.dark{--ink:#e6edf7;--muted:#9aabc0;--soft:#17243a;--line:#263750;--surface:#0d1b2e;--surface-2:#112139;--page:#07111f;background:radial-gradient(circle at 82% 0%,rgba(91,92,240,.16),transparent 27rem),#07111f;color:#d8e3f1}
+body.dark .topbar{background:rgba(7,17,31,.78);border-color:#22324a}body.dark .topbar h4,body.dark .topbar .prog{color:#a8b7cb}body.dark #themeToggle{background:#10213a;border-color:#273a57;color:#d6e3f4}
+body.dark .idx a,body.dark .block,body.dark .task,body.dark #pager button,body.dark .soon-box{background:rgba(13,27,46,.9);border-color:#263a55;color:#d8e3f1}body.dark .idx a h5,body.dark .block h4,body.dark .task h4,body.dark .block > h3,body.dark .block strong{color:#eef5ff}body.dark .idx a p,body.dark .muted{color:#9aabc0}body.dark .block > h3{border-color:#273950}body.dark .tbl{background:#0d1b2e;border-color:#2a3d58}body.dark .tbl td{border-color:#253851}body.dark .tbl tr:nth-child(even) td{background:#102038}body.dark .tbl tr:hover td{background:#162744}body.dark code:not(pre code){background:#182744;border-color:#2b3e62;color:#c4b5fd}body.dark .note.info{background:#10243e;border-color:#244a70}body.dark .note.tip{background:#0d2d2a;border-color:#205d50}body.dark .note.warn{background:#332711;border-color:#6a4a13}body.dark .note b{color:#eef5ff}body.dark .diagram svg{filter:brightness(.86) saturate(.9)}
+
+/* RESPONSIVE */
+@media(max-width:1100px){.hero .meta{grid-template-columns:repeat(3,1fr)}.idx{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:920px){:root{--sidebar:0px}#sidebar{transform:translateX(-100%);width:292px}#sidebar.open{transform:translateX(0)}#sidebar.open~#sb-overlay{display:block}main,.footer{margin-left:0}#burger{display:grid;place-items:center}.wrap{padding:30px 20px 78px}.topbar{padding:11px 17px}.wk-head h2,.wk-head .lead{max-width:100%}.hero{padding:50px 31px}.hero h1{font-size:43px}.topbar .bar{width:100px}}
+@media(max-width:640px){body{font-size:15.5px}.topbar .prog{display:none}.topbar h4{max-width:62vw}.hero{padding:40px 24px;border-radius:23px}.hero h1{font-size:36px;letter-spacing:-1.3px}.hero .sub{font-size:16px}.hero .meta{grid-template-columns:1fr 1fr}.idx{grid-template-columns:1fr}.wk-head{padding:31px 25px;border-radius:21px}.wk-head h2{font-size:28px}.wk-head:after{font-size:135px}.block{padding:24px 20px;border-radius:19px}.task{padding:20px 18px}.tbl{display:block;overflow-x:auto;white-space:normal}.tbl th,.tbl td{min-width:155px}#pager{flex-direction:column}#pager button{max-width:none}.footer{padding:28px 20px}.up{right:17px;bottom:17px}}
+@media print{#sidebar,.topbar,#pager,.up{display:none!important}main,.footer{margin-left:0}.week{display:block!important;page-break-before:always}.week#portada{page-break-before:auto}.wrap{max-width:none;padding:0}.block,.hero,.wk-head{box-shadow:none}.footer{background:#fff;color:#334155}}
+
+
+/* =========================================================
+   REDISEÑO DARK PREMIUM · NAVEGACIÓN SUPERIOR
+   ========================================================= */
+:root{
+  --navy:#030712;--navy-2:#07101f;--primary:#8b5cf6;--primary-2:#6366f1;
+  --cyan:#22d3ee;--mint:#34d399;--amber:#fbbf24;--rose:#fb7185;
+  --ink:#e8eefb;--muted:#9aa9bf;--soft:#101a2c;--line:#20304a;
+  --surface:#0b1424;--surface-2:#0e1a2d;--page:#040914;
+  --sidebar:0px;--shadow:0 24px 70px rgba(0,0,0,.42);--shadow-sm:0 12px 34px rgba(0,0,0,.28);
+}
+html{scroll-padding-top:154px;scrollbar-color:#475569 #07101f}
+body{color:var(--ink);background:
+  radial-gradient(circle at 12% -4%,rgba(139,92,246,.17),transparent 31rem),
+  radial-gradient(circle at 92% 18%,rgba(34,211,238,.11),transparent 28rem),
+  linear-gradient(180deg,#030712 0%,#060d1a 48%,#030712 100%);
+  background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.28;background-image:
+  linear-gradient(rgba(148,163,184,.035) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(148,163,184,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+
+/* La antigua barra lateral se convierte en header horizontal */
+#sidebar{position:sticky;top:0;inset:auto;width:100%;height:auto;overflow:visible;padding:0;z-index:120;
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:22px;
+  background:rgba(3,7,18,.86);backdrop-filter:blur(22px) saturate(155%);
+  border:0;border-bottom:1px solid rgba(148,163,184,.14);box-shadow:0 18px 55px rgba(0,0,0,.34)}
+#sidebar:before{background:linear-gradient(90deg,rgba(139,92,246,.12),transparent 28%,transparent 70%,rgba(34,211,238,.08));}
+.sb-brand{padding:15px 0 15px 28px;border:0;min-width:max-content}
+.sb-brand .logo{gap:11px;font-size:16px}
+.sb-brand .logo img{width:43px;height:43px;border-radius:13px;padding:4px;box-shadow:0 10px 28px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.1)}
+.sb-brand .logo span{font-size:16px;letter-spacing:1.4px}
+.sb-brand p,.sb-nav .sec-lbl,.sb-foot{display:none!important}
+.sb-nav{padding:12px 26px 12px 0;display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%)}
+.sb-nav::-webkit-scrollbar{display:none}
+.sb-nav a{flex:0 0 auto;margin:0;padding:10px 13px;border-radius:14px;color:#9fb0c8;font-size:12.5px;font-weight:750;
+  background:rgba(15,23,42,.56);border:1px solid rgba(148,163,184,.11);box-shadow:inset 0 1px 0 rgba(255,255,255,.025)}
+.sb-nav a .n{min-width:27px;height:27px;border-radius:9px;background:#101d31;color:#8fa2bc;font-size:11px;border:1px solid rgba(148,163,184,.1)}
+.sb-nav a:hover{transform:translateY(-2px);background:#101c30;color:#fff;border-color:rgba(139,92,246,.35);box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.sb-nav a.active{background:linear-gradient(135deg,rgba(109,40,217,.95),rgba(79,70,229,.94));border-color:rgba(196,181,253,.34);
+  box-shadow:0 12px 34px rgba(99,102,241,.26),inset 0 1px 0 rgba(255,255,255,.16)}
+.sb-nav a.active .n{background:#f8fafc;color:#6d28d9;border-color:#fff;box-shadow:0 5px 14px rgba(0,0,0,.24)}
+
+main{margin-left:0;min-height:100vh}
+.topbar{position:sticky;top:68px;z-index:105;padding:9px 30px;background:rgba(4,9,20,.74);backdrop-filter:blur(17px);
+  border-bottom:1px solid rgba(148,163,184,.09);color:#a7b5ca;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+.topbar h4{color:#cbd5e1;font-size:12px;letter-spacing:.35px}
+.crumb-wrap{display:flex;align-items:center;gap:9px}.crumb-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 5px rgba(34,211,238,.10),0 0 20px rgba(34,211,238,.8)}
+.course-status{font-size:10px;letter-spacing:1.5px;font-weight:850;color:#64748b}
+.wrap{max-width:1180px;padding:45px 42px 105px}
+
+.hero{background:linear-gradient(135deg,#07101f 0%,#111c35 42%,#312e81 100%);border:1px solid rgba(139,92,246,.28);
+  box-shadow:0 35px 95px rgba(0,0,0,.48),0 0 70px rgba(99,102,241,.09)}
+.hero:before{background:radial-gradient(circle at 88% 16%,rgba(244,114,182,.25),transparent 30%),radial-gradient(circle at 13% 95%,rgba(34,211,238,.26),transparent 38%),linear-gradient(115deg,transparent 53%,rgba(255,255,255,.035) 53% 54%,transparent 54%)}
+.hero .meta div{background:rgba(5,12,25,.42);border-color:rgba(255,255,255,.13);box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.idx-title{color:#8190a8}
+.idx a,.block{background:linear-gradient(145deg,rgba(13,24,43,.92),rgba(7,15,29,.94));border-color:rgba(71,85,105,.42);color:var(--ink);
+  box-shadow:0 16px 45px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.025)}
+.idx a:hover,.block:hover{border-color:rgba(139,92,246,.34);box-shadow:0 24px 60px rgba(0,0,0,.36),0 0 40px rgba(99,102,241,.05)}
+.idx a h5{color:#edf2ff}.idx a p,.muted{color:#91a1b8}.idx a:after{color:#64748b}
+.wk-head{background:linear-gradient(130deg,#081526,#152344 53%,#4338ca);border-color:rgba(129,140,248,.25);box-shadow:0 28px 75px rgba(0,0,0,.38)}
+.block > h3{color:#dbeafe;border-bottom-color:#1e2d45}.block > h3 .ic{background:linear-gradient(135deg,#172554,#312e81);color:#c4b5fd}
+.block h4{color:#e8edf8}.block strong{color:#d6e5ff}.block p,.block li{color:#c2cddd}
+.note.info{background:rgba(30,64,175,.13);border-color:#60a5fa}.note.tip{background:rgba(5,150,105,.13);border-color:#34d399}.note.warn{background:rgba(180,83,9,.14);border-color:#fbbf24}
+.task{background:linear-gradient(145deg,rgba(13,27,48,.88),rgba(8,17,32,.94));border-color:#263852;border-left-color:var(--cyan);box-shadow:0 14px 36px rgba(0,0,0,.2)}
+.task h4{color:#dbeafe}.task .lbl{box-shadow:0 8px 22px rgba(6,182,212,.18)}
+pre{background:#020713;border-color:#1b2b45;box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 14px 36px rgba(0,0,0,.25)}
+code:not(pre code){background:#14213a;color:#bfdbfe;border:1px solid #233755}
+.tbl{box-shadow:0 0 0 1px #24344c}.tbl th{background:linear-gradient(135deg,#162440,#202f59);color:#f8fafc}.tbl td{border-color:#22314a;color:#c4cfdf;background:rgba(8,17,31,.64)}.tbl tr:nth-child(even) td{background:rgba(17,29,49,.68)}
+.pill{background:#14233d;color:#c7d2fe;border-color:#2a3d5e}.diagram svg{background:#f8fafc;border-color:#26364d;box-shadow:0 18px 42px rgba(0,0,0,.28)}
+#pager button{background:linear-gradient(145deg,#0d1a2e,#091321);border-color:#263852;color:#dbe5f5;box-shadow:0 12px 34px rgba(0,0,0,.22)}
+#pager button:hover:not(:disabled){border-color:#8b5cf6;box-shadow:0 18px 45px rgba(0,0,0,.34),0 0 24px rgba(139,92,246,.08)}
+.footer{margin-left:0;background:#020611;color:#73839b;border-top:1px solid #15233a}.up{background:linear-gradient(135deg,#7c3aed,#4f46e5);box-shadow:0 12px 34px rgba(79,70,229,.38)}
+
+/* Eliminación definitiva de modo claro y barra de avance */
+#themeToggle,#burger,.topbar .prog,.topbar .bar{display:none!important}
+body.dark{background:inherit;color:inherit}
+
+@media(max-width:1050px){#sidebar{grid-template-columns:1fr}.sb-brand{padding:12px 18px 6px}.sb-brand .logo{justify-content:center}.sb-nav{padding:7px 16px 12px}.topbar{top:112px}.wrap{padding-top:34px}}
+@media(max-width:640px){html{scroll-padding-top:144px}#sidebar{display:block}.sb-brand{padding:10px 14px 4px}.sb-brand .logo img{width:37px;height:37px}.sb-brand .logo span{font-size:14px}.sb-nav{padding:7px 12px 11px;gap:7px}.sb-nav a{padding:8px 10px;font-size:11.5px;border-radius:12px}.sb-nav a .n{min-width:24px;height:24px}.topbar{top:98px;padding:8px 15px}.course-status{display:none}.wrap{padding:28px 16px 75px}.hero{padding:40px 23px}.block{padding:23px 19px}}
+@media print{#sidebar,.topbar{display:none!important}}
+
+</style>
+
+</head>
+<body class="dark-only">
+
+<!-- ======= SIDEBAR ======= -->
+<aside id="sidebar">
+  <div class="sb-brand">
+<div class="logo">
+    <img src="https://yavirac.edu.ec/wp-content/uploads/2026/01/logo-Yavirac-actualizado.png" alt="Logo Yavirac">
+    <span>YAVIRAC</span>
+</div>
+    <p>Instituto Superior Tecnológico de Turismo y Patrimonio · Desarrollo de Software</p>
+  </div>
+  <nav class="sb-nav">
+    <a href="#portada" class="active"><span class="n">◆</span> Portada</a>
+    <div class="sec-lbl">Unidades por semana</div>
+    <a href="#s1"><span class="n">1</span> Pilares y Atributos</a>
+    <a href="#s2"><span class="n">2</span> Documentación y ADRs</a>
+    <a href="#s3"><span class="n">3</span> Estilos Clásicos</a>
+    <a href="#s4"><span class="n">4</span> Distribuidos y Observabilidad</a>
+    <a href="#s5"><span class="n">5</span> Reactiva y Evolutiva</a>
+    <a href="#s6"><span class="n">6</span> Patrones Creac. y Estruct.</a>
+    <a href="#s7"><span class="n">7</span> Patrones de Comportamiento</a>
+    <a href="#s8"><span class="n">8</span> Diseño Estratégico y APIs</a>
+    <a href="#s9"><span class="n">9</span> Arquitectura Cloud-Native</a>
+  </nav>
+</aside>
+<!-- ======= MAIN ======= -->
+<main>
+  <div class="topbar">
+    <div class="crumb-wrap"><span class="crumb-dot"></span><h4 id="crumb">Portada</h4></div>
+    <span class="course-status">ARQUITECTURA · 2026-I</span>
+  </div>
+
+  <div class="wrap">
+
+  <!-- ======= PORTADA ======= -->
+  <section id="portada" class="week" style="margin-bottom:34px">
+    <div class="hero">
+      <span class="eyebrow">Manual Profesional · Curso Completo</span>
+      <h1>Arquitectura de Software</h1>
+      <p class="sub">Guía de estudio semana a semana: atributos de calidad, estilos arquitectónicos, sistemas distribuidos, patrones de diseño y diseño estratégico — con tareas y consultas desarrolladas.</p>
+      <div class="meta">
+        <div><small>Carrera</small><b>Desarrollo de Software</b></div>
+        <div><small>Unidad</small><b>Arquitectura de Software</b></div>
+        <div><small>Periodo</small><b>2026-I</b></div>
+        <div><small>Docente</small><b>MSc. Raúl Páez</b></div>
+        <div><small>Duración</small><b>9 Semanas</b></div>
+      </div>
+    </div>
+
+    <p class="idx-title">Índice de contenidos</p>
+    <div class="idx">
+      <a href="#s1"><span class="wk">SEMANA 1</span><h5>Pilares y Atributos de Calidad</h5><p>Trade-offs, disponibilidad, escalabilidad, resiliencia, fiabilidad y durabilidad.</p></a>
+      <a href="#s2"><span class="wk">SEMANA 2</span><h5>Documentación y ADRs</h5><p>Registrar el "porqué" de las decisiones arquitectónicas.</p></a>
+      <a href="#s3"><span class="wk">SEMANA 3</span><h5>Estilos Clásicos</h5><p>Capas, Microkernel y Pizarra. ISO 25010.</p></a>
+      <a href="#s4"><span class="wk">SEMANA 4</span><h5>Distribuidos y Observabilidad</h5><p>Microservicios, Saga vs 2PC, logs/métricas/traces.</p></a>
+      <a href="#s5"><span class="wk">SEMANA 5</span><h5>Reactiva y Evolutiva</h5><p>EDA, CQRS, fitness functions y event-bus.</p></a>
+      <a href="#s6"><span class="wk">SEMANA 6</span><h5>Patrones Creac. y Estruct.</h5><p>Singleton, Factory, Builder, Adapter, Decorator…</p></a>
+      <a href="#s7"><span class="wk">SEMANA 7</span><h5>Patrones de Comportamiento</h5><p>Strategy, Observer, Command, State y más.</p></a>
+      <a href="#s8"><span class="wk">SEMANA 8</span><h5>Diseño Estratégico y APIs</h5><p>DDD, Ley de Conway, deuda técnica, contratos.</p></a>
+      <a href="#s9"><span class="wk">SEMANA 9</span><h5>Arquitectura Cloud-Native</h5><p>Contenedores, Kubernetes, Circuit Breaker, 12-Factor.</p></a>
+    </div>
+    <div class="note info"><b>Cómo usar este manual</b>Cada semana incluye dos partes: el <strong>Contenido de la clase</strong> (resumen de la presentación) y las <strong>Tareas y Consultas</strong> desarrolladas y resueltas para tu estudio. Usa el menú lateral para navegar.</div>
+  </section>
+
+  <!-- ================= SEMANA 1 ================= -->
+  <section id="s1" class="week">
+    <div class="wk-head" data-n="01">
+      <div class="tag">Semana 1 · Unidad 1</div>
+      <h2>Pilares y Atributos de Calidad</h2>
+      <p class="lead">El arte del <em>trade-off</em>: qué es la arquitectura y cómo se comporta el sistema bajo presión.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+
+      <h4>¿Qué es la Arquitectura?</h4>
+      <p>Imagina que vas a construir un edificio. La <strong>"programación"</strong> es poner los ladrillos y el cemento. Pero la <strong>"arquitectura"</strong> es decidir si ese edificio será un hospital, una discoteca o una casa:</p>
+      <ul>
+        <li>Si es un <strong>hospital</strong>, necesitas que la electricidad nunca falle → <em>Disponibilidad</em>.</li>
+        <li>Si es una <strong>discoteca</strong>, necesitas que el suelo aguante a mil personas saltando → <em>Escalabilidad</em>.</li>
+        <li>Si es una <strong>casa</strong>, quizás lo más importante sea que sea barata y acogedora → <em>Costo / Mantenibilidad</em>.</li>
+      </ul>
+      <p>En software, la arquitectura es el <strong>conjunto de decisiones que son difíciles de cambiar después</strong>. No se trata de qué colores usar, sino de <strong>cómo se comportará el sistema bajo presión</strong>.</p>
+
+      <h4>El gran dilema: el Trade-off (sacrificios)</h4>
+      <p>Un arquitecto de software es un <strong>negociador</strong>. No existe el software perfecto que sea a la vez infinitamente rápido, 100% seguro, totalmente gratis y muy fácil de programar. <strong>Regla de oro: para ganar algo, siempre hay que sacrificar otra cosa.</strong></p>
+      <div class="note warn"><b>Ejemplo de trade-off</b>Quieres que el sistema de notas sea ultra seguro con reconocimiento facial y doble factor (2FA). <strong>Sacrificio:</strong> los alumnos tardarán más en entrar (pérdida de velocidad/usabilidad) y el instituto gastará más en servidores (pérdida de costo).</div>
+
+      <h4>Atributos de Calidad (ASRs)</h4>
+      <p>Los <strong>ASRs</strong> (<em>Architecturally Significant Requirements</em> — Requisitos Arquitectónicamente Significativos) son las características que definen el éxito del sistema. Los más importantes:</p>
+
+      <h4>1. Disponibilidad (Availability)</h4>
+      <p>Métrica que indica qué porcentaje del tiempo un sistema está "vivo" y respondiendo. Se mide en <strong>"nueves"</strong>:</p>
+      <table class="tbl">
+        <tr><th>Nivel</th><th>Nueves</th><th>Tiempo máximo caído al año</th></tr>
+        <tr><td>99%</td><td>Dos nueves</td><td>Hasta 3.6 días</td></tr>
+        <tr><td>99.9%</td><td>Tres nueves</td><td>Solo 8.7 horas</td></tr>
+        <tr><td>99.999%</td><td>Cinco nueves (estándar de oro)</td><td>Solo 5 minutos</td></tr>
+      </table>
+      <p><strong>¿Cómo se logra?</strong> Eliminando los <strong>Puntos Únicos de Fallo (SPOF)</strong>. Si solo tienes una base de datos y se daña el disco, la disponibilidad cae a cero. Se usa:</p>
+      <ul>
+        <li><strong>Redundancia:</strong> tener copias de todo. Si un servidor se quema, hay otro listo para reemplazarlo de inmediato.</li>
+        <li><strong>Balanceadores de carga (Load Balancers):</strong> reciben a los usuarios y los reparten entre los servidores sanos. Si uno falla, el balanceador deja de enviarle tráfico.</li>
+      </ul>
+
+      <h4>2. Escalabilidad (Scalability)</h4>
+      <p>Capacidad de manejar una carga creciente (más usuarios, datos, transacciones) añadiendo recursos, sin romperse ni volverse lentísimo. Dos formas:</p>
+      <ul>
+        <li><strong>Vertical (Scaling Up):</strong> añadir más potencia al servidor existente (más RAM, CPU más rápido, SSD mayor). <em>Ventaja:</em> muy fácil, no cambia el código. <em>Desventaja:</em> tiene un límite físico, es caro y si ese único servidor falla, todo se apaga.</li>
+        <li><strong>Horizontal (Scaling Out):</strong> añadir más servidores en lugar de uno más grande (como contratar 10 camiones pequeños en vez de uno gigante). <em>Ventaja:</em> prácticamente infinita. <em>Desventaja:</em> exige que el software esté diseñado para trabajar distribuido (aquí entran los microservicios).</li>
+      </ul>
+
+      <h4>3. Resiliencia: "saber caerse y levantarse"</h4>
+      <p>La resiliencia <strong>no es evitar fallos</strong> (eso es imposible), sino la capacidad de <strong>recuperarse de un fallo y seguir funcionando</strong>. <em>Analogía del boxeador:</em> no es resiliente porque nunca recibe un golpe, sino porque cuando lo mandan a la lona se levanta antes de la cuenta de diez.</p>
+      <p><em>Ejemplo:</em> tu app consulta el precio del dólar en una API externa. Un sistema <strong>no resiliente</strong> muestra una pantalla blanca de error cuando esa API se cae. Un sistema <strong>resiliente</strong> detecta el fallo, usa el último precio guardado y avisa: "el precio mostrado es de hace 5 minutos". La app no murió. Estrategias técnicas:</p>
+      <ul>
+        <li><strong>Circuit Breaker (disyuntor):</strong> como los interruptores de tu casa. Si un servicio falla mucho, el sistema "abre el circuito" y deja de llamarlo un tiempo para no colapsar.</li>
+        <li><strong>Retry (reintento):</strong> si una petición falla por un problema de red momentáneo, el sistema lo intenta 2 o 3 veces automáticamente.</li>
+      </ul>
+
+      <h4>4. Fiabilidad (Reliability)</h4>
+      <p>Probabilidad de que el sistema realice sus funciones sin errores durante un tiempo determinado. En simple: si el usuario pulsa un botón 100 veces, las 100 el sistema hace lo esperado, sin corromper datos ni cerrarse. Debe enfrentar <strong>tres tipos de errores</strong>:</p>
+      <ul>
+        <li><strong>Hardware:</strong> el disco se quema o la RAM falla. Solución: <em>redundancia</em>.</li>
+        <li><strong>Software:</strong> bugs, fugas de memoria, excepciones no manejadas. Solución: <em>pruebas automatizadas, monitoreo y aislamiento de procesos</em>.</li>
+        <li><strong>Humanos:</strong> configurar mal un servidor o borrar una tabla. Solución: <em>abstracción y sandboxes</em> (interfaces donde es difícil equivocarse y fácil deshacer).</li>
+      </ul>
+      <p>Se mide con <strong>MTBF</strong> (<em>Mean Time Between Failures</em> — tiempo promedio entre fallos, queremos que sea alto) y <strong>MTTR</strong> (<em>Mean Time To Repair</em> — tiempo promedio de reparación, queremos que sea bajo).</p>
+      <div class="note tip"><b>Diferencia clave: Disponibilidad vs Fiabilidad</b>Disponibilidad = "la puerta del banco está abierta". Fiabilidad = "entro, pido mi saldo y el valor es el correcto, no uno inventado por un bug". <em>Caso del cajero:</em> es peor que te dé $20 pero te descuente $200 (baja fiabilidad) que estar apagado (baja disponibilidad), porque destruye la confianza y causa pérdidas económicas.</div>
+
+      <h4>5. Durabilidad: "que el dato y el sistema perduren"</h4>
+      <p>Tiene dos caras:</p>
+      <ul>
+        <li><strong>Durabilidad de datos (Persistence):</strong> garantía de que, una vez que el sistema confirma que guardó algo, esa información no se perderá aunque haya un incendio o corte de luz. Analogía: escribir en una pizarra se borra; <em>grabar en piedra</em> perdura. Cuando una transferencia dice "Éxito", el dato debe estar escrito en disco y replicado en otro servidor.</li>
+        <li><strong>Durabilidad arquitectónica (Longevidad):</strong> qué tan bien envejece tu código. Un software durable sigue funcionando y actualizándose 5 o 10 años después sin tener que borrarlo todo y empezar de cero.</li>
+      </ul>
+      <div class="note info"><b>Pensamiento de arquitecto</b>En una app de mensajería (tipo WhatsApp): si falla la <strong>resiliencia</strong>, un micro-corte de internet cierra o congela la app (mala experiencia); si falla la <strong>durabilidad</strong>, la app dice "Enviado" pero el servidor se reinicia y el mensaje se borra (pérdida de información crítica). Según el negocio, un atributo es más vital que otro.</div>
+
+      <h4>Herramientas de modelado (refrescando conocimientos)</h4>
+      <p>Antes de programar, el arquitecto <strong>modela</strong> el sistema para comunicar sus decisiones. Las herramientas más usadas son los diagramas <strong>UML</strong> (casos de uso, clases, secuencia, actividades, componentes y despliegue), los diagramas <strong>C4</strong> (Contexto, Contenedores, Componentes y Código) y los diagramas de flujo. Modelar no es dibujar por dibujar: es <em>razonar</em> sobre las relaciones, dependencias y responsabilidades del sistema antes de escribir una sola línea de código.</p>
+
+      <h4>Resumen: los atributos de calidad de un vistazo</h4>
+      <table class="tbl">
+        <tr><th>Atributo</th><th>Pregunta que responde</th><th>Técnicas/estrategias clave</th></tr>
+        <tr><td><strong>Disponibilidad</strong></td><td>¿El sistema está "vivo" y responde?</td><td>Redundancia, balanceadores de carga, eliminar SPOF, "nueves".</td></tr>
+        <tr><td><strong>Escalabilidad</strong></td><td>¿Aguanta más carga sin romperse?</td><td>Escalado vertical (up) y horizontal (out), microservicios.</td></tr>
+        <tr><td><strong>Resiliencia</strong></td><td>¿Se recupera cuando algo falla?</td><td>Circuit Breaker, Retry, timeouts, fallbacks/caché.</td></tr>
+        <tr><td><strong>Fiabilidad</strong></td><td>¿Hace siempre lo correcto sin corromper datos?</td><td>Pruebas automatizadas, monitoreo, MTBF/MTTR altos/bajos.</td></tr>
+        <tr><td><strong>Durabilidad</strong></td><td>¿El dato perdura y el código envejece bien?</td><td>Persistencia replicada, mantenibilidad, refactorización.</td></tr>
+      </table>
+      <div class="note warn"><b>Regla del arquitecto</b>No se puede maximizar todo a la vez. Primero se identifican los <strong>ASRs</strong> (los 2 o 3 atributos que el negocio realmente exige), y sobre esos se toman las decisiones; los demás se sacrifican de forma consciente y documentada (ver ADRs, Semana 2).</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Tareas y Consultas de la semana</h3>
+
+      <div class="task">
+        <span class="lbl">Tarea 1</span>
+        <h4>Modelado UML — Login de una App (Sistema de Autenticación de Usuarios)</h4>
+        <div class="sol">
+        <p><strong>Objetivo:</strong> modelar el proceso de inicio de sesión de una aplicación. El modelo completo abarca 5 diagramas UML más el diseño de pantalla, el stack tecnológico y las recomendaciones de seguridad.</p>
+
+        <figure class="diagram">
+        <svg viewBox="0 0 780 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de casos de uso del login">
+          <defs>
+            <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#123a6b"/></marker>
+            <marker id="arrO" markerWidth="11" markerHeight="11" refX="9" refY="4" orient="auto"><path d="M1,1 L9,4 L1,7" fill="none" stroke="#5b6b7e" stroke-width="1.3"/></marker>
+          </defs>
+          <rect x="0" y="0" width="780" height="360" fill="#f8fafd" rx="12"/>
+          <!-- boundary -->
+          <rect x="250" y="26" width="500" height="308" fill="#ffffff" stroke="#c4d6ee" stroke-width="2" rx="14"/>
+          <text x="500" y="50" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="14" font-weight="700" fill="#123a6b">Sistema de Autenticación</text>
+          <!-- actor -->
+          <g stroke="#123a6b" stroke-width="2.2" fill="none">
+            <circle cx="90" cy="150" r="16" fill="#e8f0fb"/>
+            <line x1="90" y1="166" x2="90" y2="210"/>
+            <line x1="62" y1="182" x2="118" y2="182"/>
+            <line x1="90" y1="210" x2="66" y2="248"/>
+            <line x1="90" y1="210" x2="114" y2="248"/>
+          </g>
+          <text x="90" y="272" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="14" font-weight="700" fill="#16202e">Usuario</text>
+          <!-- association -->
+          <line x1="120" y1="182" x2="322" y2="150" stroke="#123a6b" stroke-width="2" marker-end="url(#arr)"/>
+          <!-- use cases -->
+          <ellipse cx="410" cy="150" rx="86" ry="34" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+          <text x="410" y="155" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="13.5" font-weight="700" fill="#123a6b">Iniciar sesión</text>
+
+          <ellipse cx="650" cy="92" rx="82" ry="30" fill="#e9fbf7" stroke="#0ea5a4" stroke-width="2"/>
+          <text x="650" y="88" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="12.5" font-weight="700" fill="#0d6e6d">Validar</text>
+          <text x="650" y="103" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="12.5" font-weight="700" fill="#0d6e6d">credenciales</text>
+
+          <ellipse cx="650" cy="200" rx="82" ry="30" fill="#fff6e8" stroke="#d97706" stroke-width="2"/>
+          <text x="650" y="196" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="12.5" font-weight="700" fill="#a35a06">Recuperar</text>
+          <text x="650" y="211" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="12.5" font-weight="700" fill="#a35a06">contraseña</text>
+
+          <ellipse cx="650" cy="292" rx="82" ry="30" fill="#f3e8ff" stroke="#7c3aed" stroke-width="2"/>
+          <text x="650" y="297" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="12.5" font-weight="700" fill="#5b21b6">Cerrar sesión</text>
+          <!-- include / extend -->
+          <line x1="482" y1="132" x2="574" y2="102" stroke="#5b6b7e" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrO)"/>
+          <text x="520" y="112" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="10.5" font-style="italic" fill="#5b6b7e">«include»</text>
+          <line x1="486" y1="164" x2="574" y2="196" stroke="#5b6b7e" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrO)"/>
+          <text x="520" y="192" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="10.5" font-style="italic" fill="#5b6b7e">«extend»</text>
+          <line x1="470" y1="178" x2="574" y2="280" stroke="#5b6b7e" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrO)"/>
+          <text x="512" y="248" text-anchor="middle" font-family="Segoe UI,sans-serif" font-size="10.5" font-style="italic" fill="#5b6b7e">«extend»</text>
+        </svg>
+        <figcaption>Diagrama de Casos de Uso — Login de la aplicación (recreado en vectorial).</figcaption>
+        </figure>
+
+        <p><strong>a) Diagrama de Casos de Uso</strong> — el <em>qué</em> hace el sistema y quién lo usa:</p>
+        <ul>
+          <li><strong>Actor:</strong> Usuario.</li>
+          <li><strong>Caso principal:</strong> "Iniciar sesión", que <em>&lt;&lt;include&gt;&gt;</em> "Validar credenciales".</li>
+          <li><strong>Extensiones:</strong> "Recuperar contraseña" y "Cerrar sesión" (<em>&lt;&lt;extend&gt;&gt;</em>).</li>
+          <li><em>Descripción:</em> el usuario inicia sesión con sus credenciales; el sistema valida la información y permite el acceso o muestra un error.</li>
+        </ul>
+
+        <p><strong>b) Diagrama de Secuencia</strong> — el flujo de mensajes entre componentes:</p>
+<pre>Usuario → UI Login : 1. ingresar credenciales
+UI Login → AuthController : 2. enviarCredenciales(email, password)
+AuthController → UsuarioService : 3. validarCredenciales(email, password)
+UsuarioService → Base de Datos : 4. consultarUsuario(email)
+Base de Datos → UsuarioService : 5. datosUsuario
+UsuarioService → AuthController : 6. resultadoValidación (éxito / error)
+AuthController → UI Login : 7. respuesta (éxito / error)
+UI Login → Usuario : 8. mostrarResultado</pre>
+
+        <p><strong>c) Diagrama de Actividades</strong> — el flujo lógico:</p>
+<pre>Mostrar pantalla de Login → Usuario ingresa credenciales
+        → Validar credenciales → ¿Credenciales válidas?
+   • NO → Mostrar error "Credenciales inválidas" (volver)
+   • SÍ → Iniciar sesión → Ir a pantalla principal → (fin)</pre>
+
+        <p><strong>d) Diagrama de Clases</strong> — la estructura estática:</p>
+<pre><span class="k">class</span> <span class="f">Usuario</span> {
+  id:int; nombre:string; email:string;
+  passwordHash:string; estado:boolean
+  +verificarPassword(password): boolean
+  +actualizarUltimoAcceso(): void
+}
+<span class="k">class</span> <span class="f">AuthService</span> {
+  +login(email, password): Token
+  +logout(token): void
+  +validar(token): boolean
+}
+<span class="k">class</span> <span class="f">Token</span> { token; fechaExpiracion:Date; +esValido(): boolean }
+<span class="k">class</span> <span class="f">UsuarioRepository</span> { +obtenerPorEmail(email):Usuario; +guardar(usuario):void }
+<span class="k">class</span> <span class="f">Sesion</span> { id; usuarioId; fechaInicio; fechaExpiracion; +esActiva():boolean; +cerrar():void }
+
+Usuario "1" ── AuthService · AuthService "1" ── "0..*" Sesion · AuthService ── Token</pre>
+
+        <p><strong>e) Flujo resumido del proceso:</strong> Usuario → ingresa credenciales → el sistema valida contra la base de datos → si son válidas, <em>Acceso concedido</em>; si son inválidas, <em>mostrar error</em>.</p>
+
+        <div class="note info"><b>Tecnologías utilizadas</b>Frontend: <strong>React</strong> · Backend: <strong>Node.js / Express</strong> · Base de datos: <strong>PostgreSQL / MySQL</strong> · Autenticación: <strong>JWT</strong> (JSON Web Tokens) · Hash de contraseñas: <strong>bcrypt / Argon2</strong> · Comunicación: <strong>HTTPS (SSL/TLS)</strong>.</div>
+
+        <div class="note warn"><b>Recomendaciones de seguridad</b>Almacenar contraseñas usando hash (bcrypt/Argon2) · Usar HTTPS en toda la comunicación · Implementar límites de intentos de login (<em>rate limiting</em>) · Usar JWT con expiración para las sesiones · Cerrar sesión en todos los dispositivos cuando sea necesario · Validar y sanitizar entradas del usuario · No exponer información sensible en los errores · Registrar los intentos de inicio de sesión.</div>
+        <p class="muted">Herramientas sugeridas para diagramar: draw.io, StarUML o PlantUML.</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 2</span>
+        <h4>La Tríada CIA: Integridad, Disponibilidad y Confidencialidad</h4>
+        <div class="sol">
+        <p>La <strong>Tríada CIA</strong> es el modelo base de la seguridad de la información. Sus tres pilares:</p>
+        <table class="tbl">
+          <tr><th>Pilar</th><th>Qué garantiza</th><th>Ejemplo (App de notas)</th></tr>
+          <tr><td><strong>Confidencialidad</strong></td><td>Que solo personas autorizadas accedan a la información.</td><td>Un estudiante solo ve sus propias notas, no las de otros.</td></tr>
+          <tr><td><strong>Integridad</strong></td><td>Que los datos no sean alterados de forma no autorizada; que sean exactos.</td><td>Una nota 9.5 guardada no puede cambiar a 5.9 por error o manipulación.</td></tr>
+          <tr><td><strong>Disponibilidad</strong></td><td>Que la información esté accesible cuando se necesita.</td><td>El sistema funciona el día del cierre de actas sin caerse.</td></tr>
+        </table>
+        <div class="note info"><b>Relación con la arquitectura</b>La Confidencialidad e Integridad conectan con la <strong>fiabilidad</strong>; la Disponibilidad es directamente un atributo de calidad visto en clase. Reforzar mucho la confidencialidad (cifrado, 2FA) suele sacrificar usabilidad: otro <em>trade-off</em>.</div>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 3</span>
+        <h4>Código sucio (Dirty Code / Code Smells)</h4>
+        <div class="sol">
+        <p>El <strong>código sucio</strong> es aquel funcional pero difícil de leer, mantener y evolucionar. Atenta contra la <strong>durabilidad arquitectónica</strong> (que el código envejezca bien). Señales típicas (<em>code smells</em>): nombres poco descriptivos (<code>int x;</code> en vez de <code>int edad;</code>), funciones enormes que hacen muchas cosas, código duplicado (viola <strong>DRY</strong>), números/textos "mágicos" quemados (<em>hardcoded</em>) y comentarios que explican código confuso en lugar de reescribirlo.</p>
+        <p><strong>Ejemplo rápido — sucio vs limpio:</strong></p>
+<pre><span class="c"># ❌ Sucio</span>
+<span class="k">def</span> <span class="f">c</span>(a,b):
+    <span class="k">return</span> a*b*0.12   <span class="c"># ¿qué es 0.12?</span>
+
+<span class="c"># ✅ Limpio</span>
+IVA = 0.12
+<span class="k">def</span> <span class="f">calcular_impuesto</span>(precio, cantidad):
+    <span class="k">return</span> precio * cantidad * IVA</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Tarea (grupal)</span>
+        <h4>Informe de Refactoring — Sistema Académico (código sucio → limpio)</h4>
+        <div class="sol">
+        <p class="muted">Grupo: Franco Catagña, Jonathan Chicaiza, Alexis Coronel, Anderson Narváez, Geremy Galvéz, Alexander Villalva · Archivo analizado: <code>sistema_academico_malo.py</code> · Principios aplicados: <strong>SRP, DRY, KISS, SOLID</strong>.</p>
+        <p>El sistema original <strong>funcionaba correctamente en su salida</strong>, pero era frágil y difícil de mantener. El refactoring no cambió <em>qué</em> hace el sistema, sino <em>cómo está organizado</em>: los mismos estudiantes, notas, lógica de becas y archivo JSON de salida. Se detectaron <strong>7 problemas</strong> y su solución:</p>
+        <table class="tbl">
+          <tr><th>Problema detectado</th><th>Antes (código sucio)</th><th>Después (refactorizado)</th></tr>
+          <tr><td><strong>Variables globales</strong></td><td><code>BD_ESTUDIANTES</code>, <code>BD_CALIFICACIONES</code> como dicts accesibles desde cualquier función sin control.</td><td><code>EstudianteRepository</code> y <code>CalificacionRepository</code> encapsulan el acceso a datos con métodos definidos.</td></tr>
+          <tr><td><strong>Función Dios (SRP)</strong></td><td><code>procesar_estudiante_y_nota_y_factura_todo_en_uno()</code> hacía 6 cosas en 80 líneas.</td><td>6 clases separadas, cada una con una sola responsabilidad (académico, financiero, notificaciones…).</td></tr>
+          <tr><td><strong>Código duplicado (DRY)</strong></td><td>El cálculo del promedio (suma + conteo + división) estaba copiado dos veces.</td><td><code>calcular_promedio_general()</code> centralizado en <code>RegistroCalificaciones</code>.</td></tr>
+          <tr><td><strong>Efecto secundario oculto</strong></td><td><code>costo_matricula += 50.0</code> modificaba el parámetro de entrada dentro de la función.</td><td><code>calcular_monto_con_penalidad()</code> retorna un valor nuevo sin tocar lo que recibió.</td></tr>
+          <tr><td><strong>Errores silenciosos</strong></td><td><code>print("ERROR")</code> + <code>return False</code>: el llamador puede ignorarlo.</td><td><code>raise NotaInvalidaError()</code>, <code>raise EstudianteNoEncontradoError()</code>: no se pueden ignorar.</td></tr>
+          <tr><td><strong>Estado inconsistente</strong></td><td>Si la escritura del JSON fallaba, la memoria ya estaba modificada (estado corrupto).</td><td>La persistencia es siempre el último paso; si algo antes falla, el archivo no se toca.</td></tr>
+          <tr><td><strong>Acoplamiento de infraestructura</strong></td><td><code>open("dump.json")</code> y lógica de email mezclados en la función de negocio.</td><td><code>ServicioPersistencia</code> y <code>ServicioNotificaciones</code> son clases independientes e intercambiables.</td></tr>
+        </table>
+        <div class="note tip"><b>Resultado</b>El código pasó de un script plano con una función de 80 líneas a una <strong>arquitectura en 6 capas</strong>: Modelos, Excepciones, Repositorios, Servicios, Orquestador y Factory. Cada clase tiene una única razón para cambiar y puede probarse de forma independiente.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 2 ================= -->
+  <section id="s2" class="week">
+    <div class="wk-head" data-n="02">
+      <div class="tag">Semana 2 · Documentación</div>
+      <h2>Documentación y Diseño Arquitectónico (ADRs)</h2>
+      <p class="lead">Registrar el <em>porqué</em> de cada decisión: comunicación, justificación y trazabilidad.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+
+      <h4>Documentación como herramienta de comunicación</h4>
+      <p>La documentación <strong>no es burocracia — es infraestructura de conocimiento compartido</strong>. ¿Qué comunica?</p>
+      <ul>
+        <li>📌 Decisiones de diseño tomadas y sus razones.</li>
+        <li>🔗 Restricciones del sistema y del negocio.</li>
+        <li>🧩 Componentes, interfaces y dependencias.</li>
+        <li>📋 Suposiciones y riesgos identificados.</li>
+        <li>👥 Expectativas entre equipos y stakeholders.</li>
+      </ul>
+      <p><strong>¿A quiénes va dirigida?</strong> Desarrolladores (implementación y mantenimiento), arquitectos (evolución y coherencia), QA/Testing (criterios de calidad), Product Owners (alcance y viabilidad) y equipos futuros (onboarding y continuidad).</p>
+
+      <h4>Documentación para justificar decisiones</h4>
+      <p>Problema sin documentación: <em>el equipo cambia, el contexto se pierde</em>. ¿Por qué usamos esta base de datos? ¿Por qué ese patrón? Nadie lo recuerda. Toda decisión debe capturar tres cosas:</p>
+      <ul>
+        <li>📝 <strong>QUÉ:</strong> describe la decisión de forma clara y accionable.</li>
+        <li>🤔 <strong>POR QUÉ:</strong> el razonamiento, las alternativas y las restricciones del momento.</li>
+        <li>⚖️ <strong>CONSECUENCIAS:</strong> trade-offs, deuda técnica y compromisos futuros.</li>
+      </ul>
+      <div class="note tip"><b>Cita clave</b>"Code tells you HOW. Comments tell you WHAT. Documentation tells you WHY." — D. Thomas</div>
+
+      <h4>Architecture Decision Records (ADRs)</h4>
+      <p>Un <strong>ADR</strong> captura el <em>por qué</em> de la arquitectura. Su estructura estándar tiene 5 partes:</p>
+      <ol>
+        <li><strong>Título:</strong> nombre corto de la decisión (ej. "Usar PostgreSQL como BD principal").</li>
+        <li><strong>Estado:</strong> Propuesto / Aceptado / Obsoleto / Reemplazado.</li>
+        <li><strong>Contexto:</strong> situación y fuerzas que llevaron a tomar la decisión.</li>
+        <li><strong>Decisión:</strong> lo que se decidió y cómo se implementará.</li>
+        <li><strong>Consecuencias:</strong> positivas, negativas y compromisos resultantes (trade-offs), más las alternativas descartadas.</li>
+      </ol>
+      <p><strong>Plantilla estándar de un ADR:</strong></p>
+<pre><span class="f"># ADR-001: Usar arquitectura de microservicios para el módulo de pagos</span>
+<span class="k">## Estado:</span> Aceptado
+<span class="k">## Contexto:</span> El módulo de pagos requiere escalabilidad independiente
+   y distintos SLAs respecto al resto del sistema.
+<span class="k">## Decisión:</span> Extraer el módulo de pagos como microservicio independiente
+   con su propia BD y API REST.
+<span class="k">## Alternativas:</span> Monolito modular (descartado: acoplamiento alto) ·
+   GraphQL gateway (descartado: complejidad innecesaria)
+<span class="k">## Consecuencias:</span> ✅ Escalado independiente · ✅ Despliegue autónomo
+   ⚠️ Latencia de red adicional · ⚠️ Mayor complejidad operativa</pre>
+
+      <h4>Documentar vs no documentar</h4>
+      <table class="tbl">
+        <tr><th>Escenario</th><th>Sin ADRs</th><th>Con ADRs</th></tr>
+        <tr><td>Nuevo dev ingresa</td><td>Pregunta por qué se usó X; nadie recuerda; lee código durante días.</td><td>Lee el ADR-005; en 15 min entiende el contexto y las restricciones.</td></tr>
+        <tr><td>Cambiar la arquitectura</td><td>Debate interminable, opiniones sin base.</td><td>Revisa el ADR original, evalúa si las fuerzas cambiaron y documenta la nueva decisión.</td></tr>
+        <tr><td>Auditoría de calidad/seguridad</td><td>No hay evidencia de decisiones; difícil justificar ante externos.</td><td>Los ADRs son evidencia de <em>due diligence</em> arquitectónico.</td></tr>
+      </table>
+      <div class="note info"><b>Puntos clave de la semana</b>La documentación ES comunicación, no un artefacto burocrático · Los ADRs capturan el PORQUÉ, no solo el qué o el cómo · Sin contexto y consecuencias, un ADR no tiene valor · Deben revisarse cuando cambian las fuerzas que los motivaron · Una cadena de ADRs coherente = arquitectura comprensible por cualquier equipo.</div>
+
+      <h4>Cadena de ADRs (decisiones interrelacionadas)</h4>
+      <p>Los ADRs rara vez viven aislados: cada decisión influye en las siguientes, formando una <strong>cadena</strong>. Ejemplo de un sistema de streaming de video, donde cada ADR referencia a los anteriores:</p>
+      <ul>
+        <li><strong>ADR-001 · Almacenamiento de videos:</strong> ¿S3, CDN propio o filesystem distribuido? Se pondera latencia, costo y escala.</li>
+        <li><strong>ADR-002 · Protocolo de streaming:</strong> ¿HLS, DASH o RTMP? Referencia el ADR-001 y considera la compatibilidad de navegadores.</li>
+        <li><strong>ADR-003 · Estrategia de caché:</strong> ¿Redis, Varnish o CDN edge? Referencia ADR-001 y ADR-002.</li>
+        <li><strong>ADR-004 · Usuarios concurrentes:</strong> ¿WebSockets, Server-Sent Events o polling? Referencia toda la cadena.</li>
+      </ul>
+
+      <h4>Rúbrica de evaluación de un ADR</h4>
+      <p>Un buen ADR se puede medir. Estos criterios distinguen un ADR excelente de uno insuficiente:</p>
+      <table class="tbl">
+        <tr><th>Criterio</th><th>Insuficiente</th><th>Competente</th><th>Excelente</th></tr>
+        <tr><td><strong>Contexto</strong></td><td>Ausente o vago</td><td>Fuerzas identificadas</td><td>Fuerzas priorizadas y justificadas</td></tr>
+        <tr><td><strong>Decisión</strong></td><td>Solo el nombre de la tecnología</td><td>Justificada con razones técnicas</td><td>Justificada + alternativas evaluadas</td></tr>
+        <tr><td><strong>Consecuencias</strong></td><td>Ausentes o solo positivas</td><td>Positivas y negativas</td><td>Trade-offs priorizados + plan de mitigación</td></tr>
+        <tr><td><strong>Comunicación</strong></td><td>Solo comprensible para técnicos</td><td>Claro para el equipo</td><td>Claro para cualquier stakeholder</td></tr>
+        <tr><td><strong>Formato</strong></td><td>Sin estructura</td><td>Estructura completa</td><td>Completo + referencias a otros ADRs</td></tr>
+      </table>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Tarea: 5 ejercicios de problemas reales de ADR</h3>
+      <p class="muted">La presentación de clase incluye ejercicios resueltos y propuestos. Aquí se desarrollan <strong>5 casos reales</strong> con su ADR resuelto.</p>
+
+      <div class="task">
+        <span class="lbl">Ejercicio 1</span>
+        <h4>Autenticación: JWT vs Sesiones en servidor</h4>
+        <div class="sol">
+<pre><span class="f"># ADR-001: Usar JWT para autenticación stateless</span>
+<span class="k">## Estado:</span> Aceptado
+<span class="k">## Contexto:</span> La API debe escalar horizontalmente. Las sesiones en
+   servidor crean estado compartido que dificulta el escalado.
+<span class="k">## Decisión:</span> Usar JWT firmados con RS256, con claims de identidad
+   y expiración de 1h.
+<span class="k">## Alternativas:</span> Sesiones en servidor (descartada: estado compartido).
+<span class="k">## Consecuencias:</span>
+   ✅ Escalado horizontal sin sesiones compartidas · ✅ Stateless
+   ⚠️ No se puede revocar el token antes de expirar
+   ⚠️ Payload expuesto en base64</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejercicio 2</span>
+        <h4>Comunicación entre servicios: Eventos (Kafka) vs REST síncrono</h4>
+        <div class="sol">
+        <p>Startup de e-commerce, 3 devs, bajo presupuesto, salir a producción en 2 meses. <strong>Fuerzas:</strong> equipo pequeño, poco tiempo, poco presupuesto, volumen inicial bajo.</p>
+<pre><span class="f"># ADR-002: Usar REST síncrono entre Órdenes e Inventario</span>
+<span class="k">## Estado:</span> Aceptado
+<span class="k">## Contexto:</span> 3 devs, 2 meses, presupuesto bajo y tráfico inicial reducido.
+<span class="k">## Decisión:</span> Comunicación REST síncrona (más simple de operar).
+<span class="k">## Alternativas:</span> Kafka/RabbitMQ (descartada por ahora: complejidad
+   operativa alta para un equipo pequeño con poco tiempo).
+<span class="k">## Consecuencias:</span>
+   ✅ Rápido de implementar · ✅ Fácil de depurar
+   ⚠️ Acoplamiento temporal · ⚠️ Menos resiliente ante picos
+<span class="k">## Revisión:</span> Reevaluar al superar X pedidos/min o al crecer el equipo.</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejercicio 3</span>
+        <h4>Base de datos: SQL vs NoSQL</h4>
+        <div class="sol">
+<pre><span class="f"># ADR-003: Usar PostgreSQL para el módulo de matrículas</span>
+<span class="k">## Estado:</span> Aceptado
+<span class="k">## Contexto:</span> Datos altamente relacionales (estudiante-materia-nota)
+   que requieren integridad transaccional (ACID).
+<span class="k">## Decisión:</span> PostgreSQL como base de datos relacional principal.
+<span class="k">## Alternativas:</span> MongoDB (descartada: sin joins ni transacciones fuertes
+   nativas para este dominio relacional).
+<span class="k">## Consecuencias:</span>
+   ✅ Integridad referencial · ✅ Consultas complejas con SQL
+   ⚠️ Escalado horizontal de escritura más complejo</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejercicio 4</span>
+        <h4>Análisis: detectar problemas en un ADR incompleto</h4>
+        <div class="sol">
+        <p>ADR entregado: <em>"Título: Base de datos · Estado: Aceptado · Decisión: MongoDB"</em>. Problemas identificados:</p>
+        <ul>
+          <li>❌ Título genérico: no especifica la decisión real.</li>
+          <li>❌ Falta el <strong>Contexto</strong>: ¿qué problema se resolvía?</li>
+          <li>❌ Decisión sin justificación: solo nombra la tecnología.</li>
+          <li>❌ No hay <strong>alternativas</strong> evaluadas.</li>
+          <li>❌ No hay <strong>consecuencias</strong> ni trade-offs.</li>
+        </ul>
+        <p class="muted">Conclusión: sin Contexto (fuerzas) y Consecuencias (trade-offs), un ADR pierde su valor principal.</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejercicio 5</span>
+        <h4>Caso "Migrate or Stay": monolito de 15 años → microservicios</h4>
+        <div class="sol">
+        <p>Banco con monolito Java sin ADR histórico del diseño original. <strong>Consecuencias de esa ausencia:</strong> (1) nadie conoce las restricciones que justificaron el monolito; (2) el debate de migración se basa en opiniones sin evidencia; (3) riesgo de repetir errores ya resueltos.</p>
+<pre><span class="f"># ADR-005: Migrar el módulo de pagos a microservicio</span>
+<span class="k">## Estado:</span> Propuesto
+<span class="k">## Contexto:</span> El módulo de pagos necesita escalado y despliegue
+   independientes. El ADR del monolito original nunca se documentó.
+<span class="k">## Decisión:</span> Extraer Pagos como microservicio con BD y API propias.
+<span class="k">## Consecuencias:</span>
+   ✅ Escalado y despliegue autónomo
+   ⚠️ Latencia de red · ⚠️ Mayor complejidad operativa (observabilidad)</pre>
+        <div class="note info"><b>Proceso sugerido de adopción de ADRs</b>1) Todo cambio arquitectónico se documenta en un ADR versionado en el repositorio. 2) Lo aprueba el arquitecto/tech lead. 3) Se revisa cuando cambian las fuerzas.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 3 ================= -->
+  <section id="s3" class="week">
+    <div class="wk-head" data-n="03">
+      <div class="tag">Semana 3 · Estilos I</div>
+      <h2>Estilos Arquitectónicos Clásicos</h2>
+      <p class="lead">Estructurales y clásicos: Capas, Microkernel y Pizarra. Organizar la complejidad.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+      <p>Los estilos estructurales y clásicos organizan la complejidad mediante niveles de abstracción. Veremos tres: Capas, Microkernel y Pizarra.</p>
+
+      <h4>Arquitectura en Capas (N-Tier)</h4>
+      <p>Es el estilo clásico más utilizado. Organiza el sistema en grupos de <strong>responsabilidades horizontales</strong> (típicamente Presentación → Negocio → Datos). Sus propiedades:</p>
+      <ul>
+        <li><strong>Aislamiento:</strong> las capas superiores dependen de las inferiores.</li>
+        <li><strong>Seguridad:</strong> cada capa actúa como una barrera de validación.</li>
+        <li><strong>Mantenibilidad:</strong> permite cambiar la base de datos sin tocar la interfaz de usuario.</li>
+      </ul>
+
+      <h4>Arquitectura de Microkernel (Plug-ins)</h4>
+      <p>También conocida como <strong>arquitectura de plug-ins</strong>. Separa el núcleo básico de las funcionalidades adicionales:</p>
+      <ul>
+        <li><strong>Core System:</strong> contiene la lógica mínima y esencial.</li>
+        <li><strong>Plug-ins:</strong> componentes independientes que añaden valor sin modificar el núcleo.</li>
+        <li><strong>Escalabilidad:</strong> ideal para aplicaciones de escritorio y navegadores.</li>
+      </ul>
+
+      <h4>Patrón de Pizarra (Blackboard)</h4>
+      <p>Útil para problemas donde <strong>no hay una solución determinista</strong> (sistemas expertos, IA, reconocimiento de voz). Sus componentes:</p>
+      <ul>
+        <li><strong>Pizarra:</strong> memoria global donde reside el estado del problema.</li>
+        <li><strong>Expertos:</strong> módulos que saben resolver partes del problema.</li>
+        <li><strong>Controlador:</strong> decide qué experto actúa en cada momento.</li>
+      </ul>
+
+      <h4>Comparativa de estilos estructurales</h4>
+      <table class="tbl">
+        <tr><th>Estilo</th><th>Pilar de calidad</th><th>Caso de uso ideal</th><th>Dificultad</th></tr>
+        <tr><td>Capas</td><td>Mantenibilidad</td><td>Apps empresariales / CRUDs</td><td>Baja</td></tr>
+        <tr><td>Microkernel</td><td>Flexibilidad</td><td>IDEs, navegadores, editores</td><td>Media</td></tr>
+        <tr><td>Pizarra</td><td>Fiabilidad (IA)</td><td>Sistemas de diagnóstico / IA</td><td>Alta</td></tr>
+      </table>
+
+      <div class="note warn"><b>Análisis de Trade-offs</b><strong>Capas:</strong> riesgo de <em>Sinkhole Pattern</em> (peticiones que pasan por capas sin hacer nada). <strong>Microkernel:</strong> el despliegue se vuelve complejo al gestionar versiones de plug-ins. <strong>Pizarra:</strong> difícil de testear por el comportamiento no determinista de los expertos. <strong>Conclusión: ningún estilo es perfecto; se elige según el atributo de calidad prioritario.</strong></div>
+
+      <h4>Anatomía de la arquitectura en capas</h4>
+      <p>La versión clásica de 3 o 4 capas separa responsabilidades de forma estricta. Cada capa solo "conoce" a la que tiene inmediatamente debajo:</p>
+      <table class="tbl">
+        <tr><th>Capa</th><th>Responsabilidad</th><th>Ejemplo</th></tr>
+        <tr><td><strong>Presentación (UI)</strong></td><td>Mostrar información e interactuar con el usuario.</td><td>Pantallas web, controladores REST.</td></tr>
+        <tr><td><strong>Negocio (Lógica)</strong></td><td>Reglas del dominio, validaciones y cálculos.</td><td>Calcular promedio, validar matrícula.</td></tr>
+        <tr><td><strong>Persistencia</strong></td><td>Traducir objetos a consultas de datos.</td><td>Repositorios, DAOs, ORM.</td></tr>
+        <tr><td><strong>Base de datos</strong></td><td>Almacenamiento físico de la información.</td><td>PostgreSQL, MySQL.</td></tr>
+      </table>
+      <p><strong>Capas cerradas vs abiertas:</strong> en una capa <em>cerrada</em> la petición debe atravesarla obligatoriamente; en una <em>abierta</em> se puede "saltar". Convertir alguna capa en abierta es precisamente la forma de mitigar el <em>Sinkhole Pattern</em> cuando una capa no aporta valor.</p>
+
+      <h4>Cuándo elegir cada estilo</h4>
+      <ul>
+        <li>Elige <strong>Capas</strong> si tu prioridad es <em>mantenibilidad</em> y el dominio es un CRUD empresarial estable.</li>
+        <li>Elige <strong>Microkernel</strong> si necesitas <em>extensibilidad</em>: que terceros o tu propio equipo añadan funciones (plug-ins) sin recompilar el núcleo.</li>
+        <li>Elige <strong>Pizarra</strong> si el problema <em>no tiene un algoritmo único conocido</em> y varios "expertos" deben colaborar sobre un estado compartido (IA, diagnóstico, reconocimiento).</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Tareas y Consultas de la semana</h3>
+
+      <div class="task">
+        <span class="lbl">Tarea 1</span>
+        <h4>3 ejemplos de software por cada estilo</h4>
+        <div class="sol">
+        <table class="tbl">
+          <tr><th>Estilo</th><th>3 ejemplos reales</th></tr>
+          <tr><td><strong>Capas</strong></td><td>Sistema bancario web · ERP empresarial (SAP) · App de e-commerce tradicional (tienda online).</td></tr>
+          <tr><td><strong>Microkernel</strong></td><td>Visual Studio Code (extensiones) · Navegador Chrome (plug-ins) · Eclipse IDE.</td></tr>
+          <tr><td><strong>Pizarra</strong></td><td>Sistema de reconocimiento de voz (Siri/Alexa) · Diagnóstico médico asistido por IA · Software de reconocimiento de imágenes/OCR.</td></tr>
+        </table>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 2</span>
+        <h4>Los 8 pilares de la ISO/IEC 25010</h4>
+        <div class="sol">
+        <p>La <strong>ISO/IEC 25010</strong> define el modelo de calidad del producto software con <strong>8 características</strong> (pilares):</p>
+        <ol>
+          <li><strong>Adecuación funcional</strong> — hace lo que debe, de forma completa y correcta.</li>
+          <li><strong>Eficiencia de desempeño</strong> — buen uso de recursos y tiempos de respuesta.</li>
+          <li><strong>Compatibilidad</strong> — coexiste e interopera con otros sistemas.</li>
+          <li><strong>Usabilidad</strong> — fácil de entender, aprender y operar.</li>
+          <li><strong>Fiabilidad</strong> — funciona sin fallos bajo condiciones dadas.</li>
+          <li><strong>Seguridad</strong> — protege datos (confidencialidad, integridad, autenticidad).</li>
+          <li><strong>Mantenibilidad</strong> — fácil de modificar, corregir y mejorar.</li>
+          <li><strong>Portabilidad</strong> — se adapta/transfiere a distintos entornos.</li>
+        </ol>
+        <div class="note info"><b>Nota</b>La versión 2023 añadió <em>Seguridad de funcionamiento (Safety)</em> como 9ª característica, pero el modelo clásico enseñado son estos <strong>8 pilares</strong>.</div>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 3</span>
+        <h4>Riesgo del Sinkhole Pattern (Anti-patrón de capas)</h4>
+        <div class="sol">
+        <p>El <strong>Sinkhole Pattern</strong> (patrón "sumidero") ocurre en arquitecturas en capas cuando una petición <strong>atraviesa todas las capas sin que ninguna aporte lógica real</strong> — solo pasa el dato de una capa a la siguiente.</p>
+        <p><strong>Ejemplo:</strong> la UI pide un dato → la capa de Negocio solo lo reenvía → la capa de Datos lo devuelve. La capa de negocio no hizo nada útil, pero añadió latencia y código.</p>
+        <p><strong>Riesgo:</strong> pérdida de rendimiento y complejidad innecesaria. <strong>Regla práctica:</strong> si el 80% de las peticiones son "sinkhole", quizá las capas están mal justificadas (se recomienda hacer algunas capas "abiertas" para saltarlas cuando no aportan valor).</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Laboratorio</span>
+        <h4>Reto resuelto: Sistema de notificaciones (Microkernel)</h4>
+        <div class="sol">
+        <p>Núcleo que recibe mensajes y permite añadir plug-ins de envío (SMS, Email, WhatsApp) <strong>sin modificar el core</strong>:</p>
+<pre><span class="k">class</span> <span class="f">NotifierCore</span>:
+    <span class="k">def</span> __init__(self): self.plugins = []
+    <span class="k">def</span> <span class="f">register</span>(self, plugin): self.plugins.append(plugin)
+    <span class="k">def</span> <span class="f">notify</span>(self, msg):
+        <span class="k">for</span> p <span class="k">in</span> self.plugins: p.send(msg)
+
+<span class="k">class</span> <span class="f">SMSPlugin</span>:
+    <span class="k">def</span> <span class="f">send</span>(self, m): print(<span class="s">f"SMS: {m}"</span>)
+<span class="k">class</span> <span class="f">EmailPlugin</span>:
+    <span class="k">def</span> <span class="f">send</span>(self, m): print(<span class="s">f"Email: {m}"</span>)
+
+core = NotifierCore()
+core.register(SMSPlugin()); core.register(EmailPlugin())
+core.notify(<span class="s">"Matrícula aprobada"</span>)  <span class="c"># El core nunca cambió</span></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 4 ================= -->
+  <section id="s4" class="week">
+    <div class="wk-head" data-n="04">
+      <div class="tag">Semana 4 · Estilos II</div>
+      <h2>Arquitecturas Distribuidas y Observabilidad</h2>
+      <p class="lead">Microservicios, datos en red y la nueva era de la observabilidad.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+      <p><strong>El cambio de paradigma:</strong> de sistemas monolíticos donde todo "vive" en un solo proceso, a ecosistemas <strong>fragmentados</strong> que deben colaborar sobre la red.</p>
+
+      <h4>Anatomía de los microservicios</h4>
+      <ul>
+        <li><strong>Descomposición funcional:</strong> cada servicio se enfoca en un único dominio de negocio (<em>Bounded Context</em>). Esto reduce el "radio de explosión" ante fallos y permite el escalado selectivo.</li>
+        <li><strong>Despliegue independiente:</strong> equipos autónomos pueden subir a producción el servicio de "Pagos" sin esperar al equipo de "Catálogo", acelerando el <em>Time-to-Market</em>.</li>
+      </ul>
+
+      <h4>Gestión de Datos: Saga vs 2PC</h4>
+      <table class="tbl">
+        <tr><th>Característica</th><th>2-Phase Commit (2PC)</th><th>Patrón SAGA</th></tr>
+        <tr><td>Consistencia</td><td>Fuerte (atómica)</td><td>Eventual</td></tr>
+        <tr><td>Bloqueo</td><td>Sí (bloquea recursos)</td><td>No (optimista)</td></tr>
+        <tr><td>Escalabilidad</td><td>Baja (cuello de botella)</td><td>Alta (asíncrona)</td></tr>
+        <tr><td>Manejo de fallo</td><td>Rollback automático</td><td>Transacción compensatoria</td></tr>
+      </table>
+
+      <h4>El concepto de Observabilidad</h4>
+      <p>No es solo monitoreo. Es la capacidad de <strong>entender el estado interno</strong> de un sistema distribuido basándose únicamente en sus salidas externas. Responde a tres preguntas: <strong>Detección</strong> (¿qué está fallando?), <strong>Aislamiento</strong> (¿dónde está el cuello de botella?) y <strong>Diagnóstico</strong> (¿por qué ocurrió el error?).</p>
+
+      <h4>Los tres pilares de la observabilidad</h4>
+      <table class="tbl">
+        <tr><th>Pilar</th><th>Qué es</th><th>Herramienta</th></tr>
+        <tr><td><strong>Logs</strong></td><td>Registros inmutables de eventos discretos. El "cuándo" y el "qué" sucedido en detalle.</td><td>Kibana / ELK (agregación de logs)</td></tr>
+        <tr><td><strong>Métricas</strong></td><td>Valores agregados sobre el tiempo. Tendencias de salud: CPU, memoria, latencia.</td><td>Prometheus (métricas y alertas)</td></tr>
+        <tr><td><strong>Traces</strong></td><td>El camino de una petición a través de múltiples servicios. Vital para hallar latencia.</td><td>Jaeger (distributed tracing)</td></tr>
+      </table>
+      <p>Cuando los servicios crecen exponencialmente, la comunicación se vuelve el problema principal y emerge el <strong>Service Mesh</strong> (ej. Istio) para gestionar el tráfico.</p>
+
+      <h4>Objetivos de rendimiento</h4>
+      <ul>
+        <li><strong>Latencia P99:</strong> en sistemas distribuidos no medimos el promedio. El percentil 99 asegura que incluso el usuario más lento tenga una respuesta sub-200 ms.</li>
+        <li><strong>Disponibilidad (SLA):</strong> acuerdos de nivel de servicio que definen el compromiso de tiempo activo.</li>
+      </ul>
+
+      <div class="note tip"><b>Checklist de datos distribuidos</b><strong>Database-per-service:</strong> nunca compartas una BD entre microservicios (genera acoplamiento oculto). · <strong>API Composition:</strong> une datos de múltiples servicios en la capa de Gateway para el frontend. · <strong>CQRS:</strong> separa la lógica de escritura (comandos) de la de lectura (consultas). · <strong>Idempotencia:</strong> procesar el mismo mensaje dos veces no altera el estado final.</div>
+
+      <h4>Monolito vs Microservicios: ¿cuándo cada uno?</h4>
+      <table class="tbl">
+        <tr><th>Aspecto</th><th>Monolito</th><th>Microservicios</th></tr>
+        <tr><td>Despliegue</td><td>Todo junto, un solo artefacto</td><td>Independiente por servicio</td></tr>
+        <tr><td>Escalado</td><td>Toda la app a la vez</td><td>Selectivo (solo el servicio saturado)</td></tr>
+        <tr><td>Complejidad operativa</td><td>Baja</td><td>Alta (red, observabilidad, orquestación)</td></tr>
+        <tr><td>Ideal para</td><td>Equipos pequeños, MVPs, dominios simples</td><td>Equipos grandes, alta escala, dominios complejos</td></tr>
+      </table>
+      <div class="note warn"><b>Cuidado con la moda</b>Los microservicios no son "mejores" por defecto: introducen latencia de red, consistencia eventual y complejidad operativa. Muchos proyectos exitosos empiezan como un <strong>monolito modular</strong> bien hecho y solo se fragmentan cuando el dolor real lo justifica.</div>
+
+      <h4>Las transacciones compensatorias del patrón Saga</h4>
+      <p>Como en un sistema distribuido no existe un "rollback" global, Saga divide una transacción larga en pasos locales; si un paso falla, se ejecutan <strong>acciones inversas</strong> para deshacer los anteriores. Ejemplo de una compra:</p>
+      <ol>
+        <li>Reservar stock ✅ → 2. Cobrar tarjeta ✅ → 3. Generar envío ❌ (falla)</li>
+        <li>Compensación: <em>reembolsar tarjeta</em> → <em>liberar stock</em>. El sistema vuelve a un estado coherente.</li>
+      </ol>
+
+      <h4>Por qué la idempotencia es crítica</h4>
+      <p>En la red, un mensaje puede llegar duplicado (por reintentos o timeouts). Si "cobrar $100" no es idempotente, el cliente podría pagar dos veces. La solución habitual es una <strong>clave de idempotencia</strong> (un identificador único por operación) que el servicio registra para ignorar duplicados.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Tareas y Consultas de la semana</h3>
+
+      <div class="task">
+        <span class="lbl">Tarea 1</span>
+        <h4>3 ejemplos monolíticos y 3 fragmentados (microservicios)</h4>
+        <div class="sol">
+        <table class="tbl">
+          <tr><th>Monolíticos</th><th>Fragmentados (microservicios)</th></tr>
+          <tr><td>WordPress (blog completo en un sistema)</td><td>Netflix (streaming, catálogo, recomendaciones separados)</td></tr>
+          <tr><td>Un ERP local tradicional</td><td>Amazon (carrito, pagos, inventario independientes)</td></tr>
+          <tr><td>App de escritorio bancaria antigua</td><td>Uber (viajes, pagos, mapas, notificaciones)</td></tr>
+        </table>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 2</span>
+        <h4>Gestión de datos: Saga vs 2PC y la Consistencia</h4>
+        <div class="sol">
+        <table class="tbl">
+          <tr><th>Característica</th><th>2-Phase Commit (2PC)</th><th>Patrón SAGA</th></tr>
+          <tr><td>Consistencia</td><td>Fuerte (atómica)</td><td>Eventual</td></tr>
+          <tr><td>Bloqueo</td><td>Sí (bloquea recursos)</td><td>No (optimista)</td></tr>
+          <tr><td>Escalabilidad</td><td>Baja (cuello de botella)</td><td>Alta (asíncrona)</td></tr>
+          <tr><td>Manejo de fallo</td><td>Rollback automático</td><td>Transacción compensatoria</td></tr>
+        </table>
+        <p><strong>Consistencia:</strong> en sistemas distribuidos rara vez hay consistencia <em>fuerte</em> inmediata; se acepta la <strong>consistencia eventual</strong> — el sistema llega a un estado coherente tras un breve lapso. SAGA logra la coherencia mediante <em>transacciones compensatorias</em> (si falla el paso 3, se "deshace" el paso 2 con una acción inversa).</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 3</span>
+        <h4>Ecosistema tecnológico y conceptos clave</h4>
+        <div class="sol">
+        <ul>
+          <li><strong>Prometheus:</strong> recolección de métricas y alertas (series temporales).</li>
+          <li><strong>Kibana / ELK:</strong> agregación y visualización de logs (Elasticsearch + Logstash + Kibana).</li>
+          <li><strong>Jaeger:</strong> distributed tracing, sigue una petición entre servicios.</li>
+          <li><strong>Service Mesh:</strong> capa de infraestructura (ej. Istio) que gestiona el tráfico entre servicios (reintentos, seguridad, balanceo) sin tocar el código.</li>
+          <li><strong>Database-per-service:</strong> cada microservicio tiene su propia BD; evita acoplamiento oculto.</li>
+          <li><strong>API Composition:</strong> el Gateway combina datos de varios servicios para el frontend.</li>
+          <li><strong>CQRS:</strong> <em>Command Query Responsibility Segregation</em>; separa el modelo de escritura del de lectura.</li>
+          <li><strong>Idempotencia:</strong> ejecutar la misma operación N veces produce el mismo resultado que ejecutarla una vez (clave para reintentos seguros).</li>
+        </ul>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Laboratorio</span>
+        <h4>Python + Prometheus (instrumentación de métricas)</h4>
+        <div class="sol">
+        <p>Medir la duración de la validación bancaria. <strong>Counter</strong> cuenta el total de pagos; <strong>Histogram</strong> mide cuánto tarda cada uno (para hallar la latencia media).</p>
+<pre><span class="k">from</span> prometheus_client <span class="k">import</span> Counter, Histogram, start_http_server
+<span class="k">import</span> time, random
+
+PAGOS = Counter(<span class="s">'pagos_total'</span>, <span class="s">'Total de pagos procesados'</span>)
+DURACION = Histogram(<span class="s">'validacion_segundos'</span>, <span class="s">'Duración validación banco'</span>)
+
+<span class="k">@</span>DURACION.time()
+<span class="k">def</span> <span class="f">validar_pago</span>():
+    time.sleep(random.uniform(0.1, 0.5))
+    PAGOS.inc()
+
+start_http_server(8000)  <span class="c"># métricas en /metrics</span>
+<span class="k">while</span> True: validar_pago()</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 5 ================= -->
+  <section id="s5" class="week">
+    <div class="wk-head" data-n="05">
+      <div class="tag">Semana 5 · Estilos III</div>
+      <h2>Arquitectura Reactiva y Evolutiva</h2>
+      <p class="lead">Eventos, CQRS y adaptabilidad: "la arquitectura perfecta no existe, solo la que mejor evoluciona".</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+
+      <h4>Arquitectura Orientada a Eventos (EDA)</h4>
+      <p>El modelo <strong>Pub/Sub</strong>: en lugar de peticiones directas, los sistemas emiten <strong>eventos</strong> que notifican cambios significativos. Sus componentes clave:</p>
+      <ul>
+        <li><strong>Productores:</strong> generan el evento.</li>
+        <li><strong>Canales:</strong> brokers como Kafka o RabbitMQ que transportan el evento.</li>
+        <li><strong>Consumidores:</strong> reaccionan al evento de forma independiente.</li>
+      </ul>
+      <p><strong>Beneficios:</strong> máximo desacoplamiento (los servicios no necesitan conocerse entre sí), escalabilidad masiva y procesamiento asíncrono. <strong>Retos:</strong> la trazabilidad se vuelve compleja y la transaccionalidad distribuida requiere patrones como <strong>Saga</strong> para mantener la consistencia.</p>
+
+      <h4>CQRS (Command Query Responsibility Segregation)</h4>
+      <p>Propone usar <strong>modelos distintos</strong> para actualizar información y para consultarla:</p>
+      <ul>
+        <li><strong>Commands:</strong> tareas específicas de negocio que alteran el estado (ej. "Reservar Habitación").</li>
+        <li><strong>Queries:</strong> consultas optimizadas que devuelven DTOs sin lógica de dominio.</li>
+      </ul>
+      <p><strong>¿Por qué implementar CQRS?</strong> (1) <strong>Escalado independiente:</strong> las lecturas suelen ser 100× más frecuentes que las escrituras. (2) <strong>Esquemas optimizados:</strong> modelos de lectura desnormalizados para máxima velocidad. (3) <strong>Seguridad:</strong> control estricto sobre quién puede ejecutar cambios de estado.</p>
+
+      <h4>Arquitectura Evolutiva</h4>
+      <p>El software no es estático. Una arquitectura evolutiva soporta <strong>cambios guiados e incrementales</strong> a través de múltiples dimensiones, tratando la "evolutividad" como una característica arquitectónica de primer nivel y evitando la rigidez del diseño inicial.</p>
+      <p>Las <strong>Fitness Functions</strong> ("los guardianes del diseño") son métricas objetivas que evalúan qué tan cerca está la arquitectura de sus objetivos. Se integran en el pipeline de CI/CD para detectar automáticamente desviaciones en rendimiento, seguridad o deuda técnica.</p>
+      <div class="note tip"><b>Idea central</b>"La arquitectura perfecta no existe, solo la que mejor evoluciona."</div>
+
+      <h4>Comparativa: Orquestación vs Coreografía</h4>
+      <p>En sistemas orientados a eventos hay dos formas de coordinar procesos entre servicios:</p>
+      <table class="tbl">
+        <tr><th></th><th>Orquestación</th><th>Coreografía</th></tr>
+        <tr><td>Control</td><td>Central (un "director" coordina los pasos)</td><td>Distribuido (cada servicio reacciona a eventos)</td></tr>
+        <tr><td>Acoplamiento</td><td>Mayor (el orquestador conoce a todos)</td><td>Mínimo (nadie conoce a nadie)</td></tr>
+        <tr><td>Trazabilidad</td><td>Más fácil de seguir</td><td>Más difícil (hay que reconstruir el flujo)</td></tr>
+      </table>
+
+      <h4>Event Sourcing (complemento de CQRS)</h4>
+      <p>En lugar de guardar solo el estado <em>actual</em>, el <strong>Event Sourcing</strong> almacena la secuencia completa de eventos que llevaron a ese estado (como el historial de una cuenta bancaria: cada depósito y retiro). Ventajas: auditoría total, posibilidad de "viajar en el tiempo" reconstruyendo estados pasados y encaje natural con CQRS (los eventos alimentan las vistas de lectura).</p>
+
+      <h4>Dimensiones de la arquitectura evolutiva</h4>
+      <p>Un sistema evolutivo puede cambiar de forma guiada en varias dimensiones simultáneas: <strong>técnica</strong> (frameworks, librerías), <strong>de datos</strong> (esquemas, migraciones), <strong>de seguridad</strong> y <strong>de dominio</strong> (reglas de negocio). Las <em>fitness functions</em> son las "pruebas" que garantizan que, al cambiar en una dimensión, no se rompan las cualidades importantes en las otras. Ejemplos concretos de fitness functions: un test que falla si el tiempo de respuesta supera 200 ms, si aumenta el acoplamiento entre módulos, o si una capa importa algo que tiene prohibido.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Tareas y Consultas de la semana</h3>
+
+      <div class="task">
+        <span class="lbl">Tarea 1</span>
+        <h4>Un ejemplo real de arquitectura orientada a eventos</h4>
+        <div class="sol">
+        <p><strong>Uber / plataforma de delivery.</strong> Cuando un usuario crea un pedido, se emite el evento <code>pedido_creado</code>. Reaccionan de forma independiente y en paralelo:</p>
+        <ul>
+          <li>El servicio de <strong>Cocina/Restaurante</strong> recibe la orden.</li>
+          <li>El servicio de <strong>Pagos</strong> procesa el cobro.</li>
+          <li>El servicio de <strong>Notificaciones</strong> avisa al usuario.</li>
+          <li>El servicio de <strong>Repartidores</strong> busca un conductor cercano.</li>
+        </ul>
+        <p>Ninguno conoce a los demás: solo escuchan el evento. Añadir un nuevo consumidor (ej. analítica) no requiere tocar a los existentes.</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Tarea 2</span>
+        <h4>Patrón CQRS: un ejemplo</h4>
+        <div class="sol">
+        <p><strong>Red social tipo Twitter/X.</strong> Escribir un tweet (Command) y leer el timeline (Query) son operaciones muy distintas:</p>
+<pre><span class="c"># Lado de ESCRITURA (Command) — normalizado, transaccional</span>
+<span class="k">def</span> <span class="f">publicar_tweet</span>(usuario, texto):
+    db_write.insert(<span class="s">"tweets"</span>, {<span class="s">"user"</span>:usuario, <span class="s">"text"</span>:texto})
+    bus.publish(<span class="s">"tweet_creado"</span>, {...})
+
+<span class="c"># Lado de LECTURA (Query) — desnormalizado, ultrarrápido</span>
+<span class="k">def</span> <span class="f">ver_timeline</span>(usuario):
+    <span class="k">return</span> cache_read.get(<span class="s">f"timeline:{usuario}"</span>)  <span class="c"># pre-calculado</span></pre>
+        <p>Las lecturas usan una vista/caché desnormalizada (Redis) que se actualiza al recibir el evento del lado de escritura. Así el timeline se lee en milisegundos aunque haya millones de consultas.</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Tarea 3</span>
+        <h4>Arquitectura evolutiva: un ejemplo</h4>
+        <div class="sol">
+        <p><strong>Amazon.</strong> Comenzó como un monolito y evolucionó por etapas guiadas hacia miles de microservicios, sin reescribir todo de golpe. Aplican <strong>Fitness Functions</strong> automáticas: por ejemplo, una prueba en el pipeline que <em>falla el despliegue</em> si la latencia P99 supera 200 ms o si un módulo crea una dependencia prohibida. La arquitectura "se defiende" de degradarse con cada cambio.</p>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Laboratorio</span>
+        <h4>Event-Bus en Python (un ejercicio)</h4>
+        <div class="sol">
+        <p>Una orden de compra dispara eventos a Inventario y Notificaciones <strong>sin llamadas directas</strong>:</p>
+<pre><span class="k">class</span> <span class="f">EventBus</span>:
+    <span class="k">def</span> __init__(self): self.subs = {}
+    <span class="k">def</span> <span class="f">subscribe</span>(self, evento, fn):
+        self.subs.setdefault(evento, []).append(fn)
+    <span class="k">def</span> <span class="f">publish</span>(self, evento, data):
+        <span class="k">for</span> fn <span class="k">in</span> self.subs.get(evento, []): fn(data)
+
+bus = EventBus()
+bus.subscribe(<span class="s">"orden_creada"</span>, <span class="k">lambda</span> d: print(<span class="s">"Inventario: descontar stock"</span>, d))
+bus.subscribe(<span class="s">"orden_creada"</span>, <span class="k">lambda</span> d: print(<span class="s">"Notif: enviar correo"</span>, d))
+
+bus.publish(<span class="s">"orden_creada"</span>, {<span class="s">"id"</span>:101, <span class="s">"total"</span>:150})</pre>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Consulta</span>
+        <h4>Diez comandos de Git y para qué sirven</h4>
+        <div class="sol">
+        <p class="muted">Control de versiones, base de toda arquitectura evolutiva y del trabajo en equipo.</p>
+        <table class="tbl">
+          <tr><th>#</th><th>Comando</th><th>Para qué sirve</th></tr>
+          <tr><td>1</td><td><code>git init</code></td><td>Inicia un repositorio Git nuevo en la carpeta actual.</td></tr>
+          <tr><td>2</td><td><code>git clone &lt;url&gt;</code></td><td>Descarga una copia completa de un repositorio remoto.</td></tr>
+          <tr><td>3</td><td><code>git status</code></td><td>Muestra los archivos modificados, en staging o sin seguimiento.</td></tr>
+          <tr><td>4</td><td><code>git add &lt;archivo&gt;</code></td><td>Añade cambios al área de preparación (staging).</td></tr>
+          <tr><td>5</td><td><code>git commit -m "msg"</code></td><td>Guarda una instantánea de los cambios con un mensaje.</td></tr>
+          <tr><td>6</td><td><code>git push</code></td><td>Envía los commits locales al repositorio remoto.</td></tr>
+          <tr><td>7</td><td><code>git pull</code></td><td>Trae y fusiona los cambios del remoto a tu rama local.</td></tr>
+          <tr><td>8</td><td><code>git branch &lt;nombre&gt;</code></td><td>Crea/lista ramas para trabajar en paralelo sin afectar main.</td></tr>
+          <tr><td>9</td><td><code>git checkout / switch</code></td><td>Cambia de rama o restaura archivos a un estado anterior.</td></tr>
+          <tr><td>10</td><td><code>git merge &lt;rama&gt;</code></td><td>Une los cambios de una rama en la rama actual.</td></tr>
+        </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 6 ================= -->
+  <section id="s6" class="week">
+    <div class="wk-head" data-n="06">
+      <div class="tag">Semana 6 · Patrones I</div>
+      <h2>Patrones de Diseño Creacionales y Estructurales</h2>
+      <p class="lead">El catálogo de soluciones reutilizables de la Gang of Four (GoF).</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+      <p>Introducidos por la <strong>Gang of Four (GoF)</strong>, los patrones de diseño son <strong>soluciones estándar</strong> a problemas comunes en el diseño de software orientado a objetos. ¿Por qué usarlos?</p>
+      <ul>
+        <li><strong>Lenguaje común:</strong> permiten a los desarrolladores comunicarse con términos técnicos claros (ej. "usa un Adapter").</li>
+        <li><strong>Reutilización:</strong> evitan reinventar la rueda ante problemas de diseño recurrentes.</li>
+      </ul>
+      <p>La GoF define <strong>tres categorías</strong>: <strong>1. Creacionales</strong> (mecanismos de creación de objetos), <strong>2. Estructurales</strong> (composición de clases y objetos) y <strong>3. de Comportamiento</strong> (interacción y responsabilidades entre objetos — Semana 7).</p>
+      <div class="pills"><span class="pill">Singleton</span><span class="pill">Factory Method</span><span class="pill">Abstract Factory</span><span class="pill">Builder</span><span class="pill">Prototype</span><span class="pill">Adapter</span><span class="pill">Bridge</span><span class="pill">Composite</span><span class="pill">Decorator</span><span class="pill">Facade</span><span class="pill">Flyweight</span><span class="pill">Proxy</span></div>
+
+      <h4>Catálogo creacional (definiciones)</h4>
+      <table class="tbl">
+        <tr><th>Patrón</th><th>Definición</th></tr>
+        <tr><td><strong>Singleton</strong></td><td>Garantiza que una clase tenga una única instancia en todo el sistema y proporciona un punto de acceso global.</td></tr>
+        <tr><td><strong>Factory Method</strong></td><td>Define una interfaz para crear un objeto, pero deja que las subclases decidan qué clase exacta instanciar.</td></tr>
+        <tr><td><strong>Abstract Factory</strong></td><td>Permite producir familias de objetos relacionados o dependientes sin especificar sus clases concretas.</td></tr>
+        <tr><td><strong>Builder</strong></td><td>Separa la construcción de un objeto complejo de su representación, permitiendo crear variaciones paso a paso.</td></tr>
+        <tr><td><strong>Prototype</strong></td><td>Permite copiar/clonar objetos existentes sin que el código dependa de sus clases, clonando el estado en memoria.</td></tr>
+      </table>
+
+      <h4>Catálogo estructural (definiciones)</h4>
+      <table class="tbl">
+        <tr><th>Patrón</th><th>Definición</th></tr>
+        <tr><td><strong>Adapter</strong></td><td>Permite que clases con interfaces incompatibles trabajen juntas, traduciendo las peticiones de una a otra.</td></tr>
+        <tr><td><strong>Bridge</strong></td><td>Separa una abstracción de su implementación, permitiendo que ambas varíen y crezcan de forma independiente.</td></tr>
+        <tr><td><strong>Composite</strong></td><td>Compone objetos en estructuras de árbol (parte-todo), tratando objetos individuales y composiciones por igual.</td></tr>
+        <tr><td><strong>Decorator</strong></td><td>Añade responsabilidades o comportamientos a un objeto de forma dinámica sin alterar su estructura ni usar herencia.</td></tr>
+        <tr><td><strong>Facade</strong></td><td>Proporciona una interfaz simplificada y unificada para un subsistema complejo, ocultando su complejidad técnica.</td></tr>
+        <tr><td><strong>Flyweight</strong></td><td>Optimiza el uso de memoria compartiendo eficientemente estados comunes entre grandes cantidades de objetos similares.</td></tr>
+        <tr><td><strong>Proxy</strong></td><td>Proporciona un sustituto o intermediario para controlar el acceso a otro objeto (permisos, caché o carga perezosa).</td></tr>
+      </table>
+
+      <h4>Comparativa de intención técnica</h4>
+      <table class="tbl">
+        <tr><th>Patrón</th><th>Tipo</th><th>Propósito arquitectónico primario</th></tr>
+        <tr><td>Abstract Factory</td><td>Creacional</td><td>Garantizar consistencia entre familias de objetos creados en caliente.</td></tr>
+        <tr><td>Builder</td><td>Creacional</td><td>Evitar constructores gigantes con decenas de parámetros opcionales.</td></tr>
+        <tr><td>Facade</td><td>Estructural</td><td>Reducir el acoplamiento directo de la UI con capas de negocio complejas.</td></tr>
+        <tr><td>Decorator</td><td>Estructural</td><td>Favorecer composición sobre herencia para añadir lógica funcional.</td></tr>
+      </table>
+      <div class="note info"><b>Idea central</b>"Los patrones no son fragmentos de código para copiar; son <strong>plantillas conceptuales</strong> para resolver problemas de diseño."</div>
+
+      <h4>El principio detrás de casi todos: composición sobre herencia</h4>
+      <p>Muchos patrones (Strategy, Decorator, Bridge, Composite) comparten una misma filosofía: <strong>favorecer la composición sobre la herencia</strong>. En vez de crear jerarquías rígidas de clases hijas, se arman objetos combinando piezas intercambiables. Esto evita la explosión de subclases y hace el sistema flexible en tiempo de ejecución.</p>
+
+      <h4>Los principios SOLID (fundamento de los patrones)</h4>
+      <table class="tbl">
+        <tr><th>Letra</th><th>Principio</th><th>En una frase</th></tr>
+        <tr><td><strong>S</strong></td><td>Responsabilidad Única (SRP)</td><td>Una clase debe tener una sola razón para cambiar.</td></tr>
+        <tr><td><strong>O</strong></td><td>Abierto/Cerrado (OCP)</td><td>Abierto a extensión, cerrado a modificación.</td></tr>
+        <tr><td><strong>L</strong></td><td>Sustitución de Liskov (LSP)</td><td>Una subclase debe poder reemplazar a su clase base sin romper nada.</td></tr>
+        <tr><td><strong>I</strong></td><td>Segregación de Interfaces (ISP)</td><td>Mejor muchas interfaces específicas que una gigante.</td></tr>
+        <tr><td><strong>D</strong></td><td>Inversión de Dependencias (DIP)</td><td>Depende de abstracciones, no de implementaciones concretas.</td></tr>
+      </table>
+      <div class="note warn"><b>Cuándo NO usar un patrón</b>Aplicar un patrón donde no hace falta genera <em>sobre-ingeniería</em>: más clases, más abstracción y más difícil de leer para resolver un problema que era simple. Regla: primero aparece el problema, después se aplica el patrón; nunca al revés.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">🔎</span> Consulta: categorías de patrones (concepto)</h3>
+      <div class="task">
+        <span class="lbl cons">Creacionales</span>
+        <div class="sol"><p>Abstraen el proceso de <strong>instanciación</strong> de objetos, haciendo el sistema independiente de cómo se crean y componen sus objetos. En lugar de usar <code>new</code> directamente por todas partes, delegan la creación a mecanismos especializados.</p><p>Aportan flexibilidad: permiten cambiar qué clase concreta se crea sin alterar el código cliente. Ejemplos: Singleton, Factory Method, Abstract Factory, Builder, Prototype.</p></div>
+      </div>
+      <div class="task">
+        <span class="lbl cons">Estructurales</span>
+        <div class="sol"><p>Se ocupan de <strong>cómo se componen</strong> clases y objetos para formar estructuras más grandes, manteniéndolas flexibles y eficientes. Resuelven la integración entre piezas que no encajan naturalmente.</p><p>Favorecen la <em>composición sobre la herencia</em>. Ejemplos: Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy.</p></div>
+      </div>
+      <div class="task">
+        <span class="lbl cons">Comportamiento</span>
+        <div class="sol"><p>Se concentran en los <strong>algoritmos y en la asignación de responsabilidades</strong> entre objetos, describiendo cómo colaboran y se comunican. (Se desarrollan en la Semana 7.)</p><p>Liberan el flujo de ejecución de conexiones rígidas (<em>hardcoded</em>). Ejemplos: Strategy, Observer, Command, State, etc.</p></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Patrones Creacionales — Consultas y ejemplos</h3>
+
+      <div class="task">
+        <span class="lbl cons">Concepto</span>
+        <h4>¿Qué es instanciar?</h4>
+        <div class="sol"><p><strong>Instanciar</strong> es crear un objeto concreto (una <em>instancia</em>) a partir de una clase. La clase es el molde/plano; la instancia es el objeto real en memoria con sus propios valores. En Python: <code>estudiante = Estudiante("Ana")</code> — aquí <code>estudiante</code> es una instancia de la clase <code>Estudiante</code>.</p></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejemplo</span>
+        <h4>Singleton</h4>
+        <div class="sol"><p>Garantiza una <strong>única instancia</strong> en todo el sistema con un punto de acceso global. Ideal para recursos compartidos únicos (pool de conexiones a BD, configuración).</p>
+<pre><span class="k">class</span> <span class="f">DatabaseConnection</span>:
+    _instance = None
+    <span class="k">def</span> __new__(cls):
+        <span class="k">if</span> cls._instance <span class="k">is</span> None:
+            cls._instance = super().__new__(cls)
+        <span class="k">return</span> cls._instance
+
+a = DatabaseConnection(); b = DatabaseConnection()
+print(a <span class="k">is</span> b)  <span class="c"># True → es el mismo objeto</span></pre></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejemplo</span>
+        <h4>Factory Method</h4>
+        <div class="sol"><p>Define una interfaz para crear un objeto, pero deja que las <strong>subclases decidan</strong> qué clase concreta instanciar.</p>
+<pre><span class="k">class</span> <span class="f">Notificacion</span>:
+    <span class="k">def</span> <span class="f">enviar</span>(self): pass
+<span class="k">class</span> <span class="f">SMS</span>(Notificacion):
+    <span class="k">def</span> <span class="f">enviar</span>(self): print(<span class="s">"Enviando SMS"</span>)
+<span class="k">class</span> <span class="f">Email</span>(Notificacion):
+    <span class="k">def</span> <span class="f">enviar</span>(self): print(<span class="s">"Enviando Email"</span>)
+
+<span class="k">def</span> <span class="f">factory</span>(tipo):        <span class="c"># Factory Method</span>
+    <span class="k">return</span> {<span class="s">"sms"</span>:SMS, <span class="s">"email"</span>:Email}[tipo]()
+
+factory(<span class="s">"sms"</span>).enviar()      <span class="c"># El cliente no usa new directamente</span></pre></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejemplo</span>
+        <h4>Abstract Factory (orientado a POO)</h4>
+        <div class="sol"><p>Crea <strong>familias de objetos relacionados</strong> sin especificar sus clases concretas. Ejemplo: una fábrica de UI que produce botones y checkboxes coherentes por sistema operativo.</p>
+<pre><span class="k">class</span> <span class="f">FabricaGUI</span>:
+    <span class="k">def</span> <span class="f">crear_boton</span>(self): pass
+    <span class="k">def</span> <span class="f">crear_checkbox</span>(self): pass
+
+<span class="k">class</span> <span class="f">FabricaWindows</span>(FabricaGUI):
+    <span class="k">def</span> <span class="f">crear_boton</span>(self): <span class="k">return</span> <span class="s">"[Botón Windows]"</span>
+    <span class="k">def</span> <span class="f">crear_checkbox</span>(self): <span class="k">return</span> <span class="s">"[Check Windows]"</span>
+
+<span class="k">class</span> <span class="f">FabricaMac</span>(FabricaGUI):
+    <span class="k">def</span> <span class="f">crear_boton</span>(self): <span class="k">return</span> <span class="s">"(Botón Mac)"</span>
+    <span class="k">def</span> <span class="f">crear_checkbox</span>(self): <span class="k">return</span> <span class="s">"(Check Mac)"</span>
+
+<span class="k">def</span> <span class="f">construir_ui</span>(fabrica):  <span class="c"># toda la familia es coherente</span>
+    print(fabrica.crear_boton(), fabrica.crear_checkbox())
+construir_ui(FabricaMac())</pre></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Ejemplo</span>
+        <h4>Builder</h4>
+        <div class="sol"><p>Separa la construcción de un objeto complejo de su representación, permitiendo crearlo <strong>paso a paso</strong> (evita constructores gigantes con muchos parámetros opcionales).</p>
+<pre><span class="k">class</span> <span class="f">Pizza</span>:
+    <span class="k">def</span> __init__(self): self.ingredientes = []
+<span class="k">class</span> <span class="f">PizzaBuilder</span>:
+    <span class="k">def</span> __init__(self): self.pizza = Pizza()
+    <span class="k">def</span> <span class="f">masa</span>(self, m): self.pizza.ingredientes.append(m); <span class="k">return</span> self
+    <span class="k">def</span> <span class="f">queso</span>(self, q): self.pizza.ingredientes.append(q); <span class="k">return</span> self
+    <span class="k">def</span> <span class="f">build</span>(self): <span class="k">return</span> self.pizza
+
+p = PizzaBuilder().masa(<span class="s">"delgada"</span>).queso(<span class="s">"mozzarella"</span>).build()
+print(p.ingredientes)</pre></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Simulación completa</span>
+        <h4>Patrón creacional en acción: Singleton (gestor de configuración)</h4>
+        <div class="sol"><p>Simulación de un sistema donde toda la app comparte una única configuración global:</p>
+<pre><span class="k">class</span> <span class="f">Config</span>:
+    _instance = None
+    <span class="k">def</span> __new__(cls):
+        <span class="k">if</span> cls._instance <span class="k">is</span> None:
+            cls._instance = super().__new__(cls)
+            cls._instance.datos = {<span class="s">"tema"</span>:<span class="s">"oscuro"</span>, <span class="s">"idioma"</span>:<span class="s">"es"</span>}
+        <span class="k">return</span> cls._instance
+
+<span class="c"># Módulo A cambia la config...</span>
+cfgA = Config(); cfgA.datos[<span class="s">"idioma"</span>] = <span class="s">"en"</span>
+<span class="c"># Módulo B, en otra parte del sistema, ve el mismo cambio</span>
+cfgB = Config()
+print(cfgB.datos[<span class="s">"idioma"</span>])  <span class="c"># "en" → misma instancia global</span>
+print(cfgA <span class="k">is</span> cfgB)          <span class="c"># True</span></pre></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Patrones Estructurales — Consultas y ejemplos</h3>
+
+      <div class="task">
+        <span class="lbl cons">Concepto POO</span>
+        <h4>¿Qué es la abstracción?</h4>
+        <div class="sol"><p>La <strong>abstracción</strong> es el principio de POO que consiste en <strong>mostrar solo lo esencial y ocultar los detalles internos</strong> de implementación. Se define <em>qué</em> hace un objeto, no <em>cómo</em> lo hace.</p><p>Ejemplo: al usar <code>auto.acelerar()</code> no necesitas saber cómo funciona el motor internamente. En código se logra con clases/métodos abstractos e interfaces que definen un contrato sin implementarlo.</p></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Catálogo estructural (1/2)</span>
+        <h4>Adapter, Bridge y Composite</h4>
+        <div class="sol">
+        <table class="tbl">
+          <tr><th>Patrón</th><th>Qué hace</th><th>Ejemplo</th></tr>
+          <tr><td><strong>Adapter</strong></td><td>Permite que clases con interfaces incompatibles trabajen juntas (traductor).</td><td>Enchufe europeo → adaptador → toma americana.</td></tr>
+          <tr><td><strong>Bridge</strong></td><td>Separa una abstracción de su implementación para que ambas varíen por separado.</td><td>Control remoto (abstracción) ↔ TV/Radio (implementación).</td></tr>
+          <tr><td><strong>Composite</strong></td><td>Compone objetos en árboles parte-todo, tratando objetos individuales y grupos por igual.</td><td>Carpetas y archivos: una carpeta contiene archivos y otras carpetas.</td></tr>
+        </table>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl cons">Catálogo estructural (2/2)</span>
+        <h4>Decorator, Facade, Flyweight y Proxy</h4>
+        <div class="sol">
+        <table class="tbl">
+          <tr><th>Patrón</th><th>Qué hace</th><th>Ejemplo</th></tr>
+          <tr><td><strong>Decorator</strong></td><td>Añade responsabilidades a un objeto dinámicamente, sin herencia.</td><td>Un café al que se le "decora" con leche, crema, canela.</td></tr>
+          <tr><td><strong>Facade</strong></td><td>Interfaz simplificada y unificada para un subsistema complejo.</td><td>Botón "encender" del home theater que prende TV+sonido+luz.</td></tr>
+          <tr><td><strong>Flyweight</strong></td><td>Optimiza memoria compartiendo estados comunes entre muchos objetos.</td><td>Letras repetidas en un editor de texto comparten su "glifo".</td></tr>
+          <tr><td><strong>Proxy</strong></td><td>Sustituto que controla el acceso a otro objeto (permisos, caché, carga perezosa).</td><td>Tarjeta de crédito como proxy de la cuenta bancaria.</td></tr>
+        </table>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Patrón en acción</span>
+        <h4>Estructural en acción: Adapter</h4>
+        <div class="sol"><p>Integramos un API de pago externo con método <code>pay_usd()</code>, pero nuestra arquitectura espera <code>procesar_cobro()</code>. El Adapter envuelve el API viejo y expone el formato nuevo:</p>
+<pre><span class="c"># API externo (no se puede modificar)</span>
+<span class="k">class</span> <span class="f">PasarelaExterna</span>:
+    <span class="k">def</span> <span class="f">pay_usd</span>(self, cents): print(<span class="s">f"Pago externo de {cents/100} USD"</span>)
+
+<span class="c"># Nuestra interfaz esperada</span>
+<span class="k">class</span> <span class="f">CobroAdapter</span>:
+    <span class="k">def</span> __init__(self, externa): self.externa = externa
+    <span class="k">def</span> <span class="f">procesar_cobro</span>(self, dolares):
+        self.externa.pay_usd(int(dolares * 100))   <span class="c"># traduce</span>
+
+cobro = CobroAdapter(PasarelaExterna())
+cobro.procesar_cobro(150.00)  <span class="c"># el cliente usa SIEMPRE la interfaz nueva</span></pre></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Laboratorio</span>
+        <h4>Reto: refactorizar un catálogo académico (XML → JSON con Adapter)</h4>
+        <div class="sol"><p>Dada una clase vieja que exporta estudiantes en XML, implementar un <strong>Adapter</strong> que entregue la misma data en JSON plano <strong>sin alterar la clase original</strong>. Criterios: separación de responsabilidades, tipos nativos de Python en la conversión, y que el cliente interactúe solo con la interfaz del Adapter.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 7 ================= -->
+  <section id="s7" class="week">
+    <div class="wk-head" data-n="07">
+      <div class="tag">Semana 7 · Patrones II</div>
+      <h2>Patrones de Diseño de Comportamiento</h2>
+      <p class="lead">Algoritmos y asignación de responsabilidades entre objetos. Los 11 patrones de la GoF.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+      <p>A diferencia de los creacionales y estructurales, estos patrones se concentran específicamente en los <strong>algoritmos</strong> y en la <strong>asignación de responsabilidades</strong> entre objetos.</p>
+      <ul>
+        <li><strong>Interacción:</strong> no solo describen objetos, sino la infraestructura de <em>comunicación abstracta</em> entre ellos.</li>
+        <li><strong>Desacoplamiento:</strong> permiten liberar el flujo de ejecución de conexiones rígidas (<em>hardcoded</em>).</li>
+      </ul>
+      <p><strong>Foco de abstracción:</strong> su objetivo fundamental es <strong>encapsular los procesos que varían</strong>, permitiendo cambiar dinámicamente cómo responde el software ante eventos en tiempo de ejecución.</p>
+
+      <h4>Los 11 patrones de comportamiento (GoF)</h4>
+      <table class="tbl">
+        <tr><th>Patrón</th><th>Definición</th></tr>
+        <tr><td><strong>Chain of Responsibility</strong></td><td>Pasa una petición a lo largo de una cadena de manejadores; cada uno decide si la procesa o la pasa al siguiente.</td></tr>
+        <tr><td><strong>Command</strong></td><td>Encapsula una solicitud como un objeto, permitiendo parametrizar operaciones, encolarlas y soportar deshacer (undo).</td></tr>
+        <tr><td><strong>Interpreter</strong></td><td>Define una representación de gramática para un lenguaje junto con un intérprete que la evalúa.</td></tr>
+        <tr><td><strong>Iterator</strong></td><td>Permite recorrer de manera secuencial los elementos de una colección compleja sin exponer su representación interna.</td></tr>
+        <tr><td><strong>Mediator</strong></td><td>Restringe las comunicaciones directas entre objetos, obligándolos a colaborar a través de un objeto mediador central.</td></tr>
+        <tr><td><strong>Memento</strong></td><td>Permite guardar y restaurar el estado previo de un objeto sin violar los detalles de su encapsulamiento.</td></tr>
+        <tr><td><strong>Observer</strong></td><td>Establece un mecanismo de suscripción para notificar automáticamente a múltiples objetos sobre cambios de estado del sujeto.</td></tr>
+        <tr><td><strong>State</strong></td><td>Permite a un objeto alterar todo su comportamiento cuando su estado interno cambia, simulando el cambio de su propia clase.</td></tr>
+        <tr><td><strong>Strategy</strong></td><td>Define una familia de algoritmos, encapsula cada uno y los vuelve totalmente intercambiables de forma dinámica.</td></tr>
+        <tr><td><strong>Template Method</strong></td><td>Define el esqueleto de un algoritmo en una operación, delegando algunos pasos específicos a las subclases.</td></tr>
+        <tr><td><strong>Visitor</strong></td><td>Separa un algoritmo de la estructura de objetos sobre la que opera, permitiendo añadir operaciones sin modificar las clases.</td></tr>
+      </table>
+
+      <h4>¿Cuándo aplicar cada patrón?</h4>
+      <table class="tbl">
+        <tr><th>Si tu problema de diseño es…</th><th>Patrón GoF indicado</th></tr>
+        <tr><td>Necesitas auditar cambios y poder volver atrás en el tiempo.</td><td>Memento</td></tr>
+        <tr><td>Un flujo de negocio requiere pasar por aprobaciones secuenciales.</td><td>Chain of Responsibility</td></tr>
+        <tr><td>El comportamiento de un objeto depende críticamente de sus atributos cambiantes.</td><td>State</td></tr>
+        <tr><td>Deseas desacoplar el origen de una orden de los componentes que la procesan.</td><td>Command</td></tr>
+      </table>
+      <div class="note info"><b>Diseño de clases vs Arquitectura Limpia</b>Mientras los <strong>estilos arquitectónicos</strong> (Capas, Microservicios) organizan los componentes globales de la infraestructura, los <strong>patrones de diseño</strong> operan a nivel táctico micro, organizando las clases internas para que sean flexibles y cumplan los principios <strong>SOLID</strong>. Sinergia: puedes usar un <em>Strategy</em> dentro de la capa de dominio de una Arquitectura Limpia sin ensuciar el código base.</div>
+
+      <h4>Cómo distinguir patrones que se parecen</h4>
+      <p>Varios patrones de comportamiento se confunden porque resuelven problemas cercanos. Claves para diferenciarlos:</p>
+      <ul>
+        <li><strong>Strategy vs State:</strong> ambos encapsulan variantes en clases. Strategy elige un <em>algoritmo</em> (lo decide el cliente); State cambia el <em>comportamiento según el estado interno</em> (lo deciden las propias transiciones).</li>
+        <li><strong>Command vs Strategy:</strong> Command encapsula una <em>acción a ejecutar</em> (con undo, cola); Strategy encapsula <em>cómo hacer un cálculo</em>.</li>
+        <li><strong>Observer vs Mediator:</strong> Observer es una difusión 1→N (el sujeto notifica a los suscriptores); Mediator centraliza una comunicación N↔N (todos hablan a través de él).</li>
+        <li><strong>Chain of Responsibility vs Decorator:</strong> ambos encadenan objetos. En la Cadena, un manejador <em>puede detener</em> el flujo; en Decorator, todos los envoltorios suelen ejecutarse añadiendo comportamiento.</li>
+      </ul>
+
+      <h4>Relación con el desacoplamiento reactivo</h4>
+      <p>El patrón <strong>Observer</strong> es el núcleo conceptual detrás de las arquitecturas <em>reactivas</em> y orientadas a eventos vistas en la Semana 5: un <strong>Sujeto/Publisher</strong> emite cambios y varios <strong>Observadores/Subscribers</strong> desacoplados reaccionan de forma independiente. Así, un patrón de clases (micro) y un estilo arquitectónico (macro) comparten la misma idea de desacoplamiento por notificación.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">🔎</span> Consulta: ¿Qué son las conexiones rígidas (hardcode)?</h3>
+      <div class="task">
+        <div class="sol"><p>Una <strong>conexión rígida</strong> es cuando el comportamiento o los datos están "quemados" directamente en el código con estructuras condicionales fijas, obligando a modificar el código fuente cada vez que aparece un caso nuevo.</p>
+<pre><span class="c"># ❌ Hardcode / conexión rígida</span>
+<span class="k">def</span> <span class="f">calcular_envio</span>(tipo):
+    <span class="k">if</span> tipo == <span class="s">"normal"</span>: <span class="k">return</span> 5
+    <span class="k">elif</span> tipo == <span class="s">"express"</span>: <span class="k">return</span> 10
+    <span class="k">elif</span> tipo == <span class="s">"drone"</span>: <span class="k">return</span> 20   <span class="c"># cada caso nuevo = editar aquí</span></pre>
+        <p>Los patrones de comportamiento (especialmente <strong>Strategy</strong>) eliminan estas cadenas <code>if/else</code> encapsulando cada variante en su propia clase, cumpliendo el <strong>Principio Abierto/Cerrado (OCP)</strong>.</p></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Los 11 patrones — dos ejemplos de cada uno</h3>
+
+      <div class="task">
+        <span class="lbl">1. Chain of Responsibility</span>
+        <div class="sol"><p>Pasa una petición por una cadena de manejadores; cada uno decide si la procesa o la delega.</p><ul><li>Sistema de <strong>aprobación de gastos</strong>: jefe → gerente → director según el monto.</li><li>Middleware de un <strong>servidor web</strong>: autenticación → validación → logging.</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">2. Command</span>
+        <div class="sol"><p>Encapsula una solicitud como un objeto (permite encolar, parametrizar y deshacer).</p><ul><li>Botón <strong>Deshacer/Rehacer</strong> (Ctrl+Z) en un editor.</li><li><strong>Cola de tareas</strong> / trabajos en segundo plano (jobs encolados).</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">3. Interpreter</span>
+        <div class="sol"><p>Define una gramática y un intérprete que evalúa expresiones de ese lenguaje.</p><ul><li>Una <strong>calculadora</strong> que evalúa expresiones matemáticas ("3 + 5 * 2").</li><li>Motor de <strong>consultas/reglas</strong> (ej. filtros tipo SQL o expresiones regulares).</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">4. Iterator</span>
+        <div class="sol"><p>Recorre secuencialmente los elementos de una colección sin exponer su estructura interna.</p><ul><li>El bucle <code>for x in lista:</code> de Python (usa un iterador internamente).</li><li>Recorrer los resultados paginados de una <strong>API</strong> uno a uno.</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">5. Mediator</span>
+        <div class="sol"><p>Centraliza la comunicación entre objetos para que no se refieran entre sí directamente.</p><ul><li>La <strong>torre de control</strong> de un aeropuerto coordinando aviones.</li><li>Una <strong>sala de chat</strong>: los usuarios hablan a través del servidor, no directamente.</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">6. Memento</span>
+        <div class="sol"><p>Guarda y restaura el estado previo de un objeto sin violar su encapsulamiento.</p><ul><li><strong>Puntos de guardado</strong> (checkpoints) en un videojuego.</li><li><strong>Historial de versiones</strong> de un documento (restaurar una anterior).</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">7. Observer</span>
+        <div class="sol"><p>Suscripción que notifica automáticamente a varios objetos cuando el sujeto cambia.</p><ul><li><strong>Notificaciones</strong>: seguir un canal de YouTube y recibir avisos de videos nuevos.</li><li><strong>Newsletter</strong>: los suscriptores reciben el correo cuando se publica una entrada.</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">8. State</span>
+        <div class="sol"><p>Permite que un objeto cambie su comportamiento cuando cambia su estado interno.</p><ul><li>Un <strong>pedido</strong>: creado → pagado → enviado → entregado (cada estado actúa distinto).</li><li>Un <strong>reproductor</strong>: play, pausa, stop (el botón hace algo distinto según el estado).</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">9. Strategy</span>
+        <div class="sol"><p>Define una familia de algoritmos intercambiables en tiempo de ejecución.</p><ul><li><strong>Métodos de pago</strong>: efectivo, tarjeta, transferencia.</li><li><strong>Algoritmos de ordenamiento</strong> o de cálculo de descuentos según el cliente.</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">10. Template Method</span>
+        <div class="sol"><p>Define el esqueleto de un algoritmo y delega ciertos pasos a las subclases.</p><ul><li>Una <strong>receta base</strong> (bebida caliente) donde subclases definen "café" o "té".</li><li>Un <strong>reporte</strong>: estructura fija (encabezado→cuerpo→pie), formato variable (PDF/HTML).</li></ul></div>
+      </div>
+      <div class="task">
+        <span class="lbl">11. Visitor</span>
+        <div class="sol"><p>Separa un algoritmo de la estructura de objetos, permitiendo añadir operaciones sin modificar las clases.</p><ul><li>Un <strong>carrito de compras</strong> visitado por operaciones "calcular IVA" o "aplicar descuento".</li><li>Un <strong>compilador</strong> que recorre el árbol sintáctico aplicando análisis distintos.</li></ul></div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">🚀</span> Simulación: patrón en acción — Strategy</h3>
+      <div class="task">
+        <span class="lbl">Simulación de App</span>
+        <h4>Procesamiento de pagos (Efectivo, Tarjeta, Transferencia)</h4>
+        <div class="sol"><p>Encapsula cada método de cobro en su propia estrategia, intercambiable en caliente:</p>
+<pre><span class="k">class</span> <span class="f">PagoEfectivo</span>:
+    <span class="k">def</span> <span class="f">pagar</span>(self, monto): <span class="k">return</span> <span class="s">f"Efectivo: ${monto}"</span>
+<span class="k">class</span> <span class="f">PagoTarjeta</span>:
+    <span class="k">def</span> <span class="f">pagar</span>(self, monto): <span class="k">return</span> <span class="s">f"Tarjeta: ${monto} (+ comisión)"</span>
+<span class="k">class</span> <span class="f">PagoTransferencia</span>:
+    <span class="k">def</span> <span class="f">pagar</span>(self, monto): <span class="k">return</span> <span class="s">f"Transferencia: ${monto}"</span>
+
+<span class="k">class</span> <span class="f">ContextoPedido</span>:
+    <span class="k">def</span> __init__(self, estrategia): self._estrategia = estrategia
+    <span class="k">def</span> <span class="f">ejecutar_cobro</span>(self, monto):
+        <span class="k">return</span> self._estrategia.pagar(monto)
+
+pedido = ContextoPedido(PagoTarjeta())
+print(pedido.ejecutar_cobro(150.00))
+pedido._estrategia = PagoEfectivo()   <span class="c"># cambia la estrategia dinámicamente</span>
+print(pedido.ejecutar_cobro(150.00))</pre></div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Laboratorio: sistema automático</span>
+        <h4>Sistema de Admisiones con Observer</h4>
+        <div class="sol"><p>Al cambiar una postulación a "Aprobado", se disparan automáticamente tres acciones asíncronas <strong>sin que <code>Postulacion</code> conozca a esos módulos</strong> (restricción obligatoria):</p>
+<pre><span class="k">class</span> <span class="f">Postulacion</span>:
+    <span class="k">def</span> __init__(self): self._observers = []
+    <span class="k">def</span> <span class="f">suscribir</span>(self, obs): self._observers.append(obs)
+    <span class="k">def</span> <span class="f">aprobar</span>(self):
+        print(<span class="s">"Postulación APROBADA"</span>)
+        <span class="k">for</span> o <span class="k">in</span> self._observers: o.actualizar(self)  <span class="c"># notifica, no conoce el tipo</span>
+
+<span class="k">class</span> <span class="f">Finanzas</span>:
+    <span class="k">def</span> <span class="f">actualizar</span>(self, p): print(<span class="s">"→ Generar matrícula financiera"</span>)
+<span class="k">class</span> <span class="f">Correo</span>:
+    <span class="k">def</span> <span class="f">actualizar</span>(self, p): print(<span class="s">"→ Enviar correo de bienvenida"</span>)
+<span class="k">class</span> <span class="f">Academico</span>:
+    <span class="k">def</span> <span class="f">actualizar</span>(self, p): print(<span class="s">"→ Crear registro académico"</span>)
+
+post = Postulacion()
+<span class="k">for</span> obs <span class="k">in</span> (Finanzas(), Correo(), Academico()): post.suscribir(obs)
+post.aprobar()   <span class="c"># dispara las 3 acciones desacopladas</span></pre></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 8 ================= -->
+  <section id="s8" class="week">
+    <div class="wk-head" data-n="08">
+      <div class="tag">Semana 8 · Estrategia</div>
+      <h2>Diseño Estratégico y APIs</h2>
+      <p class="lead">Alineando los límites del negocio, las estructuras de equipo y la calidad técnica.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+      <p>Antes de escribir código o diseñar tablas, los arquitectos deben entender <strong>cómo se divide y comunica el negocio real</strong>. Es un foco macroscópico: define los límites de los módulos de software (no los detalles de clases internas) y asegura que el software mapee fielmente el flujo operativo de la institución. Las <strong>tres aristas</strong> de la semana:</p>
+
+      <h4>1. Domain-Driven Design (DDD) estratégico</h4>
+      <p>Modela el software en función del lenguaje y las fronteras del negocio:</p>
+      <ul>
+        <li><strong>Lenguaje Ubicuo (Ubiquitous Language):</strong> vocabulario común compartido de forma estricta entre expertos de negocio y desarrolladores. No se permiten sinónimos ambiguos en el código.</li>
+        <li><strong>Bounded Context (contexto delimitado):</strong> la frontera lógica donde un modelo conceptual tiene validez absoluta. <em>Ejemplo académico:</em> "Matrícula" significa un <strong>valor económico por cobrar</strong> (factura/pago) en el contexto Financiero, pero un <strong>registro de materias y paralelos</strong> en el contexto Académico.</li>
+        <li><strong>Context Mapping (mapa de contextos):</strong> define cómo interactúan e intercambian información los contextos a través de las APIs. <em>Upstream</em> (aguas arriba) provee la información y sus cambios impactan al receptor; <em>Downstream</em> (aguas abajo) la consume; la <strong>Anti-Corruption Layer (ACL)</strong> es una capa traductora que evita que modelos ajenos ensucien tu propio dominio.</li>
+      </ul>
+
+      <h4>2. La Ley de Conway</h4>
+      <p>"Las organizaciones diseñan sistemas que reflejan sus propias estructuras de comunicación" — Melvin Conway, 1967. Su ejemplo célebre: <em>"si tienes cuatro equipos trabajando en un compilador, obtendrás un compilador de cuatro etapas"</em>. Los silos organizacionales generan silos de software; si los equipos no se comunican fluidamente, sus sistemas integrados fallarán en la red.</p>
+      <p><strong>Inverse Conway Maneuver:</strong> técnica moderna que consiste en diseñar primero la estructura de equipos que se desea promover (por ejemplo, autónomos por dominio) para guiar evolutivamente a la arquitectura de software hacia ese mismo destino distribuido.</p>
+
+      <h4>3. Deuda técnica y APIs</h4>
+      <p>El costo oculto de avanzar rápido sin cuidar las interfaces. El <strong>cuadrante de Martin Fowler</strong> clasifica la deuda en dos ejes: Deliberada/Inadvertida × Prudente/Imprudente (ver tabla en Tareas). Para mitigarla mediante contratos de API:</p>
+      <ul>
+        <li><strong>Design-First:</strong> diseñar el contrato de la API (OpenAPI/Swagger) <em>antes</em> de codificar permite que frontend y backend avancen en paralelo simulando datos con <em>mocks</em>.</li>
+        <li><strong>Aislamiento de cambios:</strong> con contratos estables se reduce drásticamente la deuda técnica inadvertida por dependencias rotas entre equipos.</li>
+        <li><strong>Versionamiento estratégico:</strong> uso estricto de versionado en las URLs (ej. <code>/api/v1/estudiantes</code>) para dar predictibilidad al ecosistema.</li>
+      </ul>
+      <div class="note info"><b>Idea central</b>"La arquitectura es el puente que traduce la estrategia del negocio en realidades técnicas gobernables."</div>
+
+      <h4>DDD Estratégico vs Táctico</h4>
+      <p>El DDD tiene dos niveles. El <strong>estratégico</strong> (foco de esta semana) define los <em>límites</em>: Bounded Contexts, Lenguaje Ubicuo y Context Mapping. El <strong>táctico</strong> baja al detalle de implementación dentro de cada contexto con patrones como <strong>Entidad</strong> (objeto con identidad propia), <strong>Value Object</strong> (objeto definido solo por sus valores, como una dirección), <strong>Aggregate</strong> (grupo de objetos tratado como una unidad), <strong>Repository</strong> y <strong>Domain Service</strong>.</p>
+
+      <h4>Patrones de Context Mapping</h4>
+      <p>Además de la Anti-Corruption Layer, el mapa de contextos define cómo se relacionan los equipos y sus modelos: <strong>Partnership</strong> (dos contextos colaboran de igual a igual), <strong>Customer–Supplier</strong> (uno depende del otro con acuerdos), <strong>Conformist</strong> (el downstream se adapta sin poder negociar) y <strong>Shared Kernel</strong> (comparten un núcleo común de modelo, con cuidado).</p>
+
+      <h4>Buenas prácticas de diseño de APIs REST</h4>
+      <ul>
+        <li><strong>Recursos, no acciones:</strong> URLs como <code>/estudiantes/5/notas</code> (sustantivos), usando los verbos HTTP (GET, POST, PUT, DELETE) para la acción.</li>
+        <li><strong>Versionado:</strong> <code>/api/v1/…</code> para no romper a los consumidores existentes al evolucionar.</li>
+        <li><strong>Códigos de estado correctos:</strong> 200 OK, 201 Created, 400 Bad Request, 401/403 auth, 404 Not Found, 500 error de servidor.</li>
+        <li><strong>Contrato explícito:</strong> documentar con OpenAPI/Swagger para que otros equipos integren sin adivinar.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Tareas y Consultas de la semana</h3>
+
+      <div class="task">
+        <span class="lbl cons">Consulta 1</span>
+        <h4>El cuadrante de deuda técnica de Martin Fowler</h4>
+        <div class="sol">
+        <table class="tbl">
+          <tr><th></th><th>Imprudente (Reckless)</th><th>Prudente (Prudent)</th></tr>
+          <tr><td><strong>Deliberada</strong></td><td>"No hay tiempo para diseñar APIs, tiren código sin documentar."</td><td>"Debemos salir ya; conocemos las fallas del API y las pagaremos el próximo sprint."</td></tr>
+          <tr><td><strong>Inadvertida</strong></td><td>"¿Qué es OpenAPI? ¿Qué es control de versiones?"</td><td>"Ahora que el sistema creció, entendemos cómo debió lucir este dominio."</td></tr>
+        </table>
+        </div>
+      </div>
+
+      <div class="task">
+        <span class="lbl">Laboratorio</span>
+        <h4>Modelado estratégico de un LMS (sistema académico)</h4>
+        <div class="sol"><p>Dada la operación del Instituto (Docentes, Estudiantes, Colecturía, Calificaciones):</p>
+        <p><strong>1) Al menos 3 Bounded Contexts:</strong></p>
+        <ul>
+          <li><strong>Contexto Académico:</strong> materias, paralelos, calificaciones, actas.</li>
+          <li><strong>Contexto Financiero (Colecturía):</strong> matrícula como valor por cobrar, pagos, facturas.</li>
+          <li><strong>Contexto de Identidad:</strong> usuarios, roles, autenticación.</li>
+        </ul>
+        <p><strong>2) Lenguaje Ubicuo:</strong> "Matrícula" (académico = registro de materias / financiero = valor a pagar), "Estudiante", "Docente", "Nota", "Paralelo".</p>
+        <p><strong>3) Contrato OpenAPI básico</strong> entre contextos:</p>
+<pre><span class="k">openapi:</span> 3.0.0
+<span class="k">info:</span> { title: LMS Yavirac API, version: 1.0.0 }
+<span class="k">paths:</span>
+  /api/v1/estudiantes/{id}/matricula:
+    get:
+      summary: Estado de matrícula de un estudiante
+      responses:
+        <span class="s">'200'</span>:
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  estudianteId: { type: string }
+                  estadoAcademico: { type: string }
+                  estadoFinanciero: { type: string }</pre>
+        <div class="note info"><b>Criterio de entrega</b>El entregable no es código funcional, sino <strong>diagramas de límites de dominio</strong> claros y el <strong>contrato formal de la API</strong> que demuestre que no hay acoplamiento directo entre bases de datos.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= SEMANA 9 ================= -->
+  <section id="s9" class="week">
+    <div class="wk-head" data-n="09">
+      <div class="tag">Semana 9 · Cloud</div>
+      <h2>Arquitectura Cloud-Native</h2>
+      <p class="lead">Diseñando para la elasticidad, la resiliencia y la alta disponibilidad global.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">📘</span> Contenido de la clase</h3>
+
+      <h4>¿Qué significa ser "Nativo de la Nube"?</h4>
+      <p>No se trata simplemente de tomar un sistema viejo y ejecutarlo en una máquina virtual de AWS o Azure (eso es <em>Cloud-Hosted</em>). Ser Cloud-Native implica:</p>
+      <ul>
+        <li><strong>Diseño dedicado:</strong> aplicaciones pensadas desde el primer día para explotar el modelo de computación en la nube.</li>
+        <li><strong>Ventajas dinámicas:</strong> escalado automático bajo demanda, tolerancia a fallos de infraestructura e implementación continua sin interrupciones.</li>
+      </ul>
+      <div class="note info"><b>Definición según la CNCF</b>"Las tecnologías nativas de la nube empoderan a las organizaciones para construir y ejecutar aplicaciones escalables en entornos modernos y dinámicos como nubes públicas, privadas e híbridas."</div>
+
+      <h4>Los cuatro pilares Cloud-Native</h4>
+      <ul>
+        <li><strong>Contenedores:</strong> aislamiento estándar y ligero (Docker) que empaqueta la aplicación con todas sus dependencias, garantizando que funcione igual en cualquier entorno.</li>
+        <li><strong>Microservicios:</strong> sistemas divididos en componentes autónomos y débilmente acoplados que agilizan el despliegue y minimizan el impacto de fallos.</li>
+        <li><strong>CI/CD automatizado:</strong> automatización total desde la compilación y pruebas hasta la entrega, permitiendo subir a producción múltiples veces al día de forma segura.</li>
+        <li><strong>DevOps y herramientas declarativas:</strong> enfoque cultural y tecnológico que unifica desarrollo y operaciones mediante configuraciones que describen el <em>estado deseado</em> del sistema.</li>
+      </ul>
+
+      <h4>Patrón Circuit Breaker (Disyuntor)</h4>
+      <p>En la nube se asume que <strong>todo va a fallar en algún momento</strong>. El Circuit Breaker evita que el fallo de un servicio sature en cascada a todo el ecosistema. Tiene tres estados:</p>
+      <ul>
+        <li><strong>Closed (Cerrado):</strong> el flujo opera con normalidad, las peticiones pasan sin problema.</li>
+        <li><strong>Open (Abierto):</strong> se detectan demasiados errores; el circuito intercepta las llamadas devolviendo un fallo rápido o datos en caché (<em>fallback</em>).</li>
+        <li><strong>Half-Open (Semi-Abierto):</strong> deja pasar un mínimo de tráfico de prueba para validar si el servicio remoto se recuperó.</li>
+      </ul>
+
+      <h4>Contenedores vs Máquinas Virtuales</h4>
+      <table class="tbl">
+        <tr><th>Característica</th><th>Máquinas Virtuales (VMs)</th><th>Contenedores (Docker)</th></tr>
+        <tr><td>Aislamiento</td><td>A nivel de hardware (hipervisor)</td><td>A nivel de SO (kernel compartido)</td></tr>
+        <tr><td>Peso en disco</td><td>Gigabytes (incluye SO invitado completo)</td><td>Megabytes (solo app y librerías)</td></tr>
+        <tr><td>Tiempo de arranque</td><td>Minutos</td><td>Milisegundos / segundos</td></tr>
+        <tr><td>Eficiencia de recursos</td><td>Baja (reserva recursos fijos)</td><td>Alta (uso elástico de CPU/RAM)</td></tr>
+      </table>
+
+      <h4>Orquestación con Kubernetes (K8s)</h4>
+      <p>Gestionar manualmente cientos de contenedores Docker es inviable. Kubernetes, el estándar de facto, automatiza el ciclo de vida:</p>
+      <ul>
+        <li><strong>Self-Healing:</strong> si un contenedor muere, K8s lo levanta de nuevo automáticamente en milisegundos.</li>
+        <li><strong>Horizontal Scaling:</strong> sube o baja el número de réplicas en función del tráfico.</li>
+        <li><strong>Service Discovery:</strong> balancea la carga nativamente entre las réplicas del contenedor.</li>
+      </ul>
+
+      <h4>La metodología de los 12-Factor Apps</h4>
+      <p>Un manifiesto de buenas prácticas para asegurar portabilidad y limpieza en la nube. Tres factores clave:</p>
+      <ul>
+        <li><strong>III. Configuraciones:</strong> separación estricta — almacena variables de entorno, credenciales y llaves completamente <em>fuera</em> del código fuente.</li>
+        <li><strong>VI. Procesos:</strong> <em>stateless</em> — la app se ejecuta como procesos que no guardan nada local en disco; todo lo persistente va a servicios externos.</li>
+        <li><strong>XI. Logs:</strong> flujo continuo — trata los logs como flujos de eventos de salida, sin preocuparte por guardarlos en archivos internos.</li>
+      </ul>
+      <div class="note tip"><b>Idea central</b>"En la nube, el hardware se vuelve software; controlemos la infraestructura desde el propio diseño de la aplicación."</div>
+
+      <h4>Modelos de servicio en la nube: IaaS, PaaS, SaaS</h4>
+      <table class="tbl">
+        <tr><th>Modelo</th><th>Qué gestionas tú</th><th>Ejemplo</th></tr>
+        <tr><td><strong>IaaS</strong> (Infraestructura)</td><td>SO, runtime y app; el proveedor da hardware virtual.</td><td>AWS EC2, Azure VM</td></tr>
+        <tr><td><strong>PaaS</strong> (Plataforma)</td><td>Solo tu app y datos; la plataforma gestiona lo demás.</td><td>Heroku, App Engine</td></tr>
+        <tr><td><strong>SaaS</strong> (Software)</td><td>Nada técnico: solo usas el software.</td><td>Gmail, Office 365</td></tr>
+      </table>
+
+      <h4>Escalado automático (Auto-scaling) y elasticidad</h4>
+      <p>La gran ventaja Cloud-Native es la <strong>elasticidad</strong>: agregar réplicas cuando sube el tráfico y quitarlas cuando baja, pagando solo por lo que se usa. Kubernetes lo hace con el <em>Horizontal Pod Autoscaler</em>, que observa métricas (CPU, memoria o personalizadas) y ajusta el número de réplicas automáticamente. Esto conecta directamente con el atributo de <strong>escalabilidad horizontal</strong> visto en la Semana 1.</p>
+
+      <h4>Otros patrones de resiliencia en la nube</h4>
+      <ul>
+        <li><strong>Retry con backoff exponencial:</strong> reintentar esperando cada vez más tiempo, para no saturar un servicio que se está recuperando.</li>
+        <li><strong>Bulkhead (mamparo):</strong> aislar recursos por secciones (como los compartimentos de un barco) para que un fallo no hunda todo el sistema.</li>
+        <li><strong>Timeout:</strong> no esperar indefinidamente una respuesta; cortar y liberar recursos.</li>
+        <li><strong>Health checks:</strong> endpoints que informan si el servicio está sano, para que el orquestador decida reiniciarlo o sacarlo del balanceo.</li>
+      </ul>
+      <div class="note info"><b>Cloud-Native = culminación del curso</b>Esta semana integra casi todo lo anterior: microservicios (S4), resiliencia y disponibilidad (S1), eventos y escalado (S5) y despliegue continuo. La infraestructura se define como código y la aplicación se diseña asumiendo que el entorno es dinámico y falible.</div>
+    </div>
+
+    <div class="block">
+      <h3><span class="ic">✏️</span> Laboratorio y consultas</h3>
+      <div class="task">
+        <span class="lbl">Laboratorio</span>
+        <h4>Dockerizar un microservicio (imagen multi-etapa)</h4>
+        <div class="sol">
+        <p>Tomar la API de matrículas de las clases previas y construir una imagen optimizada con un <code>Dockerfile</code>, pasando las variables de base de datos mediante variables de entorno externas:</p>
+<pre><span class="k">FROM</span> python:3.14-slim
+<span class="k">WORKDIR</span> /app
+<span class="k">COPY</span> . .
+<span class="k">RUN</span> pip install -r requirements.txt
+<span class="k">EXPOSE</span> 8000
+<span class="k">CMD</span> [<span class="s">"uvicorn"</span>, <span class="s">"main:app"</span>, <span class="s">"--host"</span>, <span class="s">"0.0.0.0"</span>]</pre>
+        <p><strong>Criterios de validación técnica:</strong></p>
+        <ul>
+          <li><strong>Inmutabilidad:</strong> la imagen debe ejecutarse idénticamente en local y simulando la nube.</li>
+          <li><strong>Optimización de peso:</strong> usar imágenes base ligeras (<code>-slim</code> o <code>alpine</code>) para reducir la superficie de ataque y los tiempos de red.</li>
+          <li><strong>Seguridad básica:</strong> configurar el contenedor para ejecutarse bajo un usuario sin privilegios (<em>non-root user</em>).</li>
+        </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+
+  <div id="pager"></div>
+
+  </div><!-- /wrap -->
+</main>
+
+<div class="footer">
+  Manual de Arquitectura de Software · Tecnología Superior en Desarrollo de Software · IST Yavirac · 2026-I<br>
+  Elaborado como material de estudio. Contenido teórico basado en las presentaciones del curso; tareas y consultas desarrolladas como guía.
+</div>
+
+<button class="up" id="up">↑</button>
+
+<script>
+const navLinks=[...document.querySelectorAll('.sb-nav a')];
+const crumb=document.getElementById('crumb');
+const up=document.getElementById('up');
+const pager=document.getElementById('pager');
+
+// orden de vistas: portada + 9 semanas
+const order=['portada','s1','s2','s3','s4','s5','s6','s7','s8','s9'];
+const titles={portada:'Portada',s1:'Semana 1 · Pilares y Atributos',s2:'Semana 2 · Documentación y ADRs',
+  s3:'Semana 3 · Estilos Clásicos',s4:'Semana 4 · Distribuidos y Observabilidad',
+  s5:'Semana 5 · Reactiva y Evolutiva',s6:'Semana 6 · Patrones Creac. y Estruct.',
+  s7:'Semana 7 · Patrones de Comportamiento',s8:'Semana 8 · Diseño Estratégico y APIs',
+  s9:'Semana 9 · Arquitectura Cloud-Native'};
+
+function show(id,push){
+  if(!order.includes(id))id='portada';
+  order.forEach(x=>{const el=document.getElementById(x);if(el)el.classList.toggle('show',x===id);});
+  navLinks.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+id));
+  crumb.textContent=titles[id]||'Portada';
+  const i=order.indexOf(id);
+  buildPager(i);
+  window.scrollTo({top:0,behavior:'auto'});
+  if(push!==false)history.replaceState(null,'','#'+id);
+}
+
+function buildPager(i){
+  const prev=i>0?order[i-1]:null, next=i<order.length-1?order[i+1]:null;
+  pager.innerHTML=
+    `<button class="prev" ${prev?'':'disabled'} data-go="${prev||''}">`+
+      `<span class="ar">←</span><span><small>Anterior</small><b>${prev?titles[prev]:'—'}</b></span></button>`+
+    `<button class="next" ${next?'':'disabled'} data-go="${next||''}">`+
+      `<span><small>Siguiente</small><b>${next?titles[next]:'—'}</b></span><span class="ar">→</span></button>`;
+  pager.querySelectorAll('button[data-go]').forEach(b=>{
+    if(b.dataset.go)b.onclick=()=>show(b.dataset.go);
+  });
+}
+
+// interceptar todos los enlaces internos (#portada, #s1, ...)
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',e=>{e.preventDefault();show(a.getAttribute('href').slice(1));});
+});
+window.addEventListener('scroll',()=>up.classList.toggle('show',window.scrollY>400));
+up.onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)||'portada',false));
+
+// vista inicial
+show(location.hash.slice(1)||'portada',false);
+</script>
+</body>
+</html>
